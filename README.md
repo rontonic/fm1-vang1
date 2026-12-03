@@ -1,10 +1,10 @@
-# fm1-vang1: VANG-1 for the M-VAVE FM-1
+# fm1-vang1 for the M-VAVE FM-1
 
-*Generative ambience of Blade Runner, a replicant of AMB-1.* The instrument calls itself VANG-1 on the FM-1's screen.
+*Generative ambience of Blade Runner, a replicant of AMB-1.*
 
-VANG-1 is a fork of **[AMB-1](https://github.com/charlesvestal/fm1-amb) by Charles Vestal**, a
+fm1-vang1 is a fork of **[AMB-1](https://github.com/charlesvestal/fm1-amb) by Charles Vestal**, a
 generative ambient machine for the M-VAVE FM-1. The instrument, its structure and the platform it
-runs on are his work and that of the projects it builds on (see [Credits](#credits)). VANG-1 changes
+runs on are his work and that of the projects it builds on (see [Credits](#credits)). fm1-vang1 changes
 the sound and the pieces into a homage to the film-score mood of Vangelis. It plays itself, and you
 can play a lead over it.
 
@@ -33,7 +33,7 @@ Installing is at your own risk.
 
 ## Building and testing
 
-VANG-1 is an app on [fm1-base](https://github.com/charlesvestal/fm1-base) (`base/`, a git submodule), so clone with
+fm1-vang1 is an app on [fm1-base](https://github.com/charlesvestal/fm1-base) (`base/`, a git submodule), so clone with
 `--recursive`. The toolchain and prerequisites are in [BUILDING.md](BUILDING.md).
 
 ```
@@ -47,7 +47,7 @@ sh tests/run_tests.sh      # the instrument and the app in a simulator
 
 ## Credits
 
-**AMB-1 is by [Charles Vestal](https://github.com/charlesvestal)**, and VANG-1 would not exist without it.
+**AMB-1 is by [Charles Vestal](https://github.com/charlesvestal)**, and fm1-vang1 would not exist without it.
 Its idea comes from Brian Eno's generative music. The reverb is Jon Dattorro's plate ("Effect Design,
 Part 1", JAES 1997), as in [FoMni-1](https://github.com/charlesvestal/fm1-fomni); the Euclidean
 rhythms are Godfried Toussaint's reading of Bjorklund's algorithm. It is built on
@@ -55,12 +55,12 @@ rhythms are Godfried Toussaint's reading of Bjorklund's algorithm. It is built o
 from [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita (Hügelton Instruments). The idea of running
 FM-1 firmware in the browser comes from [Groove OS](https://www.groove-os.com/).
 
-The VANG-1 changes were developed by Ronny Selnes with the help of Claude.
+The fm1-vang1 changes were developed by Ronny Selnes with the help of Claude.
 
 ## Licence
 
 MPL-2.0, as AMB-1; see [LICENSE](LICENSE) and [LICENSING.md](LICENSING.md).
 
-VANG-1 is an unofficial fan project. It is not affiliated with or endorsed by Charles Vestal, M-VAVE,
+fm1-vang1 is an unofficial fan project. It is not affiliated with or endorsed by Charles Vestal, M-VAVE,
 Vangelis or his estate, the makers or rights holders of *Blade Runner*, Brian Eno or Hügelton
 Instruments. All trademarks belong to their owners.

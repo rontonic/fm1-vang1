@@ -1,15 +1,15 @@
 # AMB-1's build settings (fm1-base's tools/build.py: ./build.sh)
 name = "AMB"                   # the build's files: amb.fwsc, amb-X.Y.fwsc
 id_prefix = "FM-1_7"           # package identity: dev FM-1_700, releases FM-1_7XXYYZZ (as AMB-1 0.9)
-usb_manufacturer = "VANG-1"
-usb_product = "VANG-1 FM-1"
+usb_manufacturer = "fm1-vang1"
+usb_product = "fm1-vang1"
 ble = false                    # AMB-1 never uses the radio
 usb_audio_in = true            # the music recordable over USB
 usb_audio_out = false
 words = "words.tsv"
 include = ["dsp"]
 o2 = ["dsp/amb.c"]             # the engine, at -O2
-font_full = ["M"]              # the large face with lower case too: the knobs' values
+font_full = ["M", "L"]        # the large faces with lower case too: the knobs' values, the name at boot
 # the site
 tagline = "Generative ambience of Blade Runner, a replicant of AMB-1"
 repo = "https://github.com/rontonic/fm1-vang1"
@@ -17,8 +17,8 @@ licence = "MPL-2.0"
 credits = "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments)."
 
 # firmware.json, for firmware hubs (fm1-base docs/FIRMWARE-JSON.md)
-author = "Ronny Selnes (VANG-1), Charles Vestal (AMB-1)"
-description = "VANG-1: generative ambience of Blade Runner - a replicant of Amb-1, for the M-VAVE FM-1, inspired by Vangelis. It plays itself: brass pads, a lead and electric-piano loops, a bass pedal, rain, city sounds and distant drums, through a tape echo and a plate reverb. Built on AMB-1 by Charles Vestal."
+author = "Ronny Selnes (fm1-vang1), Charles Vestal (AMB-1)"
+description = "fm1-vang1: generative ambience of Blade Runner - a replicant of Amb-1, for the M-VAVE FM-1, inspired by Vangelis. It plays itself: brass pads, a lead and electric-piano loops, a bass pedal, rain, city sounds and distant drums, through a tape echo and a plate reverb. Built on AMB-1 by Charles Vestal."
 tags = ["ambient", "generative", "fm"]
 install = "https://github.com/rontonic/fm1-vang1#install"
 site = "https://github.com/rontonic/fm1-vang1"
