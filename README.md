@@ -55,7 +55,7 @@ rhythms are Godfried Toussaint's reading of Bjorklund's algorithm. It is built o
 from [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita (Hügelton Instruments). The idea of running
 FM-1 firmware in the browser comes from [Groove OS](https://www.groove-os.com/).
 
-The VANG-1 changes were developed by rontonic with the help of Claude.
+The VANG-1 changes were developed by Ronny Selnes with the help of Claude.
 
 ## Licence
 
