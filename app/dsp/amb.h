@@ -5,16 +5,18 @@
  *
  *   PAD     four breathing voices: each swells in, hangs and fades on its own cycle (unequal lengths,
  *           as the loops of Music for Airports), taking its note of the chord as it starts, so the
- *           chord forms and dissolves. Two colours, by piece: a filtered Rhodes (FM, blooming brighter
- *           as it swells) or Voices (saws through two formants, as "2/1"); then a soft low-pass and an
- *           ensemble chorus. The chord moves every DRIFT (20 s .. 5 min): voices on shared
+ *           chord forms and dissolves. Detuned saws and a sub through a resonant low-pass with a slow
+ *           envelope of its own, drifting, with late vibrato and a ribbon's glide. Two colours, by
+ *           piece: Brass and Pad.
+ *           The chord moves every DRIFT (20 s .. 5 min): voices on shared
  *           notes hold, the others breathe in anew.
- *   BELLS   soft two-operator FM bells played by four tape loops of unequal length (13, 17, 23, 29
- *           quarter notes), each holding a short phrase that shifts against the others, each its own
- *           shade of bell. EVOLVE changes a note now and then; DENSITY sets how many notes a loop holds.
+ *   LEAD    the loops of unequal length (13, 17, 23, 29 quarter notes) now play a soft electric piano,
+ *           sparsely; over them one singing lead, as a CS-80 on its ribbon: short phrases of long
+ *           notes, gliding, with long silences. EVOLVE changes a note now and then; DENSITY sets how
+ *           much both play.
  *   BASS    a sine and its sub-octave on the chord's root (now and then its fifth), gliding.
- *   PULSE   a soft thump, a closed hat and an open hat, each on its own Euclidean pattern (16, 12 and 7
- *           sixteenths): polyrhythms. HITS sets how many; the patterns turn and change around it.
+ *   AMBIENCE where the pulse was: rain and single drops, the city (traffic, craft, a horn, glass), a machine that visits, and now and then a distant timpani
+ *           stroke on the chord's root (BOOMS how often, WIND, RAIN).
  *
  * Over it all, the ARC: a slow tide, minutes long, between sparse (fewer bells, a darker vowel, a quieter
  * pulse, more reverb) and full; MOTION sets how far it goes. And rests: with EVOLVE, the pulse
@@ -52,9 +54,13 @@ enum {
     P_ECHO, P_ETIME, P_REVERB, P_SIZE,                /* space */
     P_BRIGHT, P_SWELL, P_BTONE, P_MOTION,             /* tone */
     P_TUNE, P_MIDI, P_TEMPO, P_ROOT, P_MODE, P_BOCT,  /* setup, panel encoders, bell octave */
-    P_PADTONE,                                        /* the pad's colour, set by the piece: Rhodes, Voices */
+    P_PADTONE,                                        /* the pad's colour, set by the piece: Brass, Pad */
     P_BASSOCT, P_GLIDE, P_FIFTH,                      /* bass: its octave, its glide, how often it leans on the fifth */
-    P_SWING, P_HATS,                                  /* pulse: swing, the hats' colour */
+    P_SWING, P_HATS,                                  /* ambience: the city, the rain */
+    P_MACHINE,                                        /* ambience: the machine that visits now and then */
+    P_LEADVOICE,                                      /* the lead's voice, kept with the piece: Synth, Sax */
+    P_KEYS,                                           /* the keys: Crisp, Soft (lower and rounder), Glass (no strike) */
+    P_STYLE,                                          /* how the piece moves: Free, or Hymn (a pedal, open chords) */
     P_NPARAMS
 };
 typedef struct {
@@ -73,6 +79,14 @@ void en_next(void);                            /* the next chord: on the next ba
 void en_freeze(int on);
 void en_seed(uint32_t s);                      /* stir some entropy into the generators */
 void en_panic(void);                           /* everything quiet, now */
+/* the player's lead: one voice, the last key down sounds; the generated lead keeps out while keys are
+ * held and for a while after */
+void en_key(int note, int on);                 /* a key, as a MIDI note, down or up */
+void en_key_free(int free);                    /* 0: a key outside the scale sounds the nearest note in it */
+void en_key_fall(void);                        /* the ribbon: the held note slides an octave down */
+extern volatile uint8_t en_key_note;           /* (UI) the player's sounding note, 0 none */
+extern volatile uint16_t en_key_mask;          /* (UI) bit pc: that key sounds as pressed */
+extern volatile uint8_t en_key_state;          /* (UI) 0 the generated lead, 1 waiting to return, 2 keys held */
 void en_regrow(void);                          /* a new piece: fresh loops, the home chord */
 /* MIDI clock in (as FoMni): ticks drive the 1/16 grid (6 a step) while they keep coming */
 enum { EN_CLK_TICK, EN_CLK_START, EN_CLK_CONTINUE, EN_CLK_STOP };

@@ -265,13 +265,14 @@ int main(void)
 
     /* Bell tone and Bell oct are heard: brighter (zero crossings) and higher with them, bells alone */
     {
-        float zc[3];
+        float zc[3], br[3];
         int k;
         static const int TONE[3] = {0, 100, 0}, OCT[3] = {0, 0, 2};
         for (k = 0; k < 3; k++) {
             int b2, j;
             long z = 0;
             float prev = 0.0f;
+            double diff = 0.0, mag = 0.0;
             en_init();
             en_set(P_PAD, 0);
             en_set(P_BASS, 0);
@@ -287,12 +288,18 @@ int main(void)
                 for (j = 0; j < 256; j++) {
                     float x = (float)buf[2 * j];
                     z += (x > 0.0f) != (prev > 0.0f);
+                    diff += (double)fabsf(x - prev);
+                    mag += (double)fabsf(x);
                     prev = x;
                 }
             }
             zc[k] = (float)z;
+            br[k] = (float)(diff / (mag + 1.0));
         }
-        CHECK(zc[1] > 2.5f * zc[0], "Bell tone 100 not brighter: %.0f vs %.0f", (double)zc[1], (double)zc[0]);
+        /* brightness as the slope against the level: the lead holds most zero crossings at its pitch */
+        printf("  tone 0 / 100: brightness %.4f / %.4f; oct 0 / +2: crossings %.0f / %.0f\n", (double)br[0],
+               (double)br[1], (double)zc[0], (double)zc[2]);
+        CHECK(br[1] > 1.4f * br[0], "Lead tone 100 not brighter: %.4f vs %.4f", (double)br[1], (double)br[0]);
         CHECK(zc[2] > 1.8f * zc[0], "Bell oct +2 not higher: %.0f vs %.0f", (double)zc[2], (double)zc[0]);
         en_init();
         en_play(1);

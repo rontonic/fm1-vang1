@@ -1,67 +1,66 @@
-# AMB-1 for the M-VAVE FM-1
+# fm1-vang1: VANG-1 for the M-VAVE FM-1
 
-AMB-1 turns the M-VAVE FM-1 into a generative ambient machine, inspired by Brian Eno's
-*Music for Airports*. It plays itself from the moment it's switched on: breathing voices, soft
-bells on tape loops of unequal length, a gliding bass and quiet Euclidean percussion, all through
-a tape echo, a long tape loop and a plate reverb. You don't perform it, you tend it: pick a piece
-and a scale, take notes out, put them back, and let it grow.
+*Generative ambience of Blade Runner, a replicant of AMB-1.* The instrument calls itself VANG-1 on the FM-1's screen.
 
-![AMB-1's screen: the garden](docs/img/screen-garden.png) ![Voices](docs/img/screen-voices.png) ![Frozen](docs/img/screen-frozen.png)
+VANG-1 is a fork of **[AMB-1](https://github.com/charlesvestal/fm1-amb) by Charles Vestal**, a
+generative ambient machine for the M-VAVE FM-1. The instrument, its structure and the platform it
+runs on are his work and that of the projects it builds on (see [Credits](#credits)). VANG-1 changes
+the sound and the pieces into a homage to the film-score mood of Vangelis. It plays itself, and you
+can play a lead over it.
 
-- **Try it in your browser** (no FM-1 needed): <https://charlesvestal.github.io/fm1-amb/emu/>
-- **Install it** (Chrome or Edge, with the FM-1 plugged in): <https://charlesvestal.github.io/fm1-amb/install/>
-- **Read the manual**: <https://charlesvestal.github.io/fm1-amb/manual/> (source: [docs/MANUAL.md](docs/MANUAL.md))
-- **Download the firmware file**: [releases](https://github.com/charlesvestal/fm1-amb/releases)
+## What differs from AMB-1
 
-Installing it is at your own risk, though it's hard to get stuck: the web installer can put
-M-VAVE's own firmware back, and an FM-1 that fails to start twice comes up in a safe mode the
-installer can reach.
+- Eight new pieces: Los Angeles, Off-World, Pyramid, Neon, Implants, Replicant, Tears and Orion.
+- Four pad instruments: Brass, Pad, Strings and Choir.
+- Electric-piano and glass bell voices, a synth or reed-like lead, and chord changes that cross over slowly.
+- Ambience layers: rain, city, a passing train and machine-room sounds.
+- The heaviest audio loops run from RAM on the FM-1 (`.app_ram`) to keep the CPU load down.
 
-## In short
+All sounds are synthesised in the engine; it contains no samples, and the music is generated, not
+transcribed from any score.
 
-| | |
-|---|---|
-| Keys | The scale: each key adds its note or takes it out |
-| PLAY · REC · EDIT | Grow / rest · freeze · the next chord |
-| HOME · ENV · ARP · LFO · SEQ · FX · GLO | The pages: Garden, Pad, Bells, Bass, Pulse, Space, Setup; KNOB 1–4 set their values, a layer's level on KNOB 1 |
-| SELECT | The previous or next page; with HOME held, the tempo |
-| ALGORITHM · PRESETS | The mode · the piece (eight of them) |
-| OCT− / OCT+ | The bells' octave |
-| SAVE | Saves; held, puts the piece back to its recipe |
+## Try it
 
-Hold any button for a second and a card says what it does.
+Download [docs/fm1-vang1/fm1-vang1-simulator.html](docs/fm1-vang1/fm1-vang1-simulator.html) and open it in a
+browser. It is a single file and needs no server. A user guide in Norwegian is in
+[docs/fm1-vang1/fm1-vang1-veiledning.html](docs/fm1-vang1/fm1-vang1-veiledning.html) (download and open it too).
 
-AMB-1 also tells the [FM-1 Screen Reader](https://charlesvestal.github.io/fm1-reader/) what its screen
-shows, over USB: the page and its knobs, a knob's value as it turns, the piece, the chord as it moves,
-and what each button did.
+## Install
 
-The [manual](https://charlesvestal.github.io/fm1-amb/manual/) has the rest.
+Build the firmware (below), then flash `app/build/amb.fwsc` with M-Flasher, or with
+`python3 base/tools/fm1_install.py app/build/amb.fwsc`. Take a full backup of your FM-1 first.
+Installing is at your own risk.
 
 ## Building and testing
 
-AMB-1 is an app on [fm1-base](https://github.com/charlesvestal/fm1-base) (`base/`, a git submodule); clone with
-`--recursive`. The toolchain and prerequisites are in [BUILDING.md](BUILDING.md):
+VANG-1 is an app on [fm1-base](https://github.com/charlesvestal/fm1-base) (`base/`, a git submodule), so clone with
+`--recursive`. The toolchain and prerequisites are in [BUILDING.md](BUILDING.md).
 
 ```
-sh tests/run_tests.sh                                  # the instrument, the app in a simulator, the web builds
-./build.sh                                             # app/build/amb.fwsc
-python3 base/tools/fm1_install.py app/build/amb.fwsc   # install it over USB
+git clone --recursive https://github.com/rontonic/fm1-vang1
+cd fm1-vang1
+sh tests/run_tests.sh      # the instrument and the app in a simulator
+./build.sh                 # app/build/amb.fwsc
 ```
 
-`app/build/host/amb_host SCRIPT OUTDIR` runs the whole app on a computer from a script
-(`tests/scenarios/*.amb`), with audio and screenshots coming out. `./build.sh --web` builds the same code for the
-browser (the emulator); `web/app/build.sh` builds the engine alone into a web app for phone and desktop.
+[docs/MANUAL.md](docs/MANUAL.md) started as AMB-1's manual and parts of it still describe AMB-1.
 
 ## Credits
 
-The idea comes from Brian Eno's generative music: *Music for Airports*' tape loops of unequal
-length, and the echo chain of *Discreet Music*. The reverb is Jon Dattorro's plate ("Effect Design,
+**AMB-1 is by [Charles Vestal](https://github.com/charlesvestal)**, and VANG-1 would not exist without it.
+Its idea comes from Brian Eno's generative music. The reverb is Jon Dattorro's plate ("Effect Design,
 Part 1", JAES 1997), as in [FoMni-1](https://github.com/charlesvestal/fm1-fomni); the Euclidean
-rhythms are Godfried Toussaint's reading of Bjorklund's algorithm. AMB-1 is built on
+rhythms are Godfried Toussaint's reading of Bjorklund's algorithm. It is built on
 [fm1-base](https://github.com/charlesvestal/fm1-base) and [felucca-bsp](https://github.com/hugelton/felucca-bsp),
 from [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita (Hügelton Instruments). The idea of running
-FM-1 firmware in the browser comes from [Groove OS](https://www.groove-os.com/). MPL-2.0 (0.9 and earlier:
-GPL-3.0-only); see [LICENSING.md](LICENSING.md).
+FM-1 firmware in the browser comes from [Groove OS](https://www.groove-os.com/).
 
-M-VAVE and FM-1 are trademarks of their owners. AMB-1 is not affiliated with M-VAVE, Brian Eno or
-Hügelton Instruments.
+The VANG-1 changes were developed by rontonic with the help of Claude.
+
+## Licence
+
+MPL-2.0, as AMB-1; see [LICENSE](LICENSE) and [LICENSING.md](LICENSING.md).
+
+VANG-1 is an unofficial fan project. It is not affiliated with or endorsed by Charles Vestal, M-VAVE,
+Vangelis or his estate, the makers or rights holders of *Blade Runner*, Brian Eno or Hügelton
+Instruments. All trademarks belong to their owners.

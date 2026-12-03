@@ -68,7 +68,7 @@ static int project_valid(void)                  /* an older format: the recipes 
     int i;
     if (proj.magic != PROJ_MAGIC || !pool_ok(proj.pool) || !pars_ok(proj.par))
         return 0;
-    if (proj.format != PROJ_FORMAT || proj.piece >= NPIECES)
+    if (proj.format != PROJ_FORMAT || proj.piece >= NPIECES || proj.keysfree > 1u)
         return 0;
     for (i = 0; i < NPIECES; i++)
         if (!pool_ok(proj.slot[i].pool) || !pars_ok(proj.slot[i].par))
@@ -104,12 +104,12 @@ static void from_v3(const project_v3_t *o)
     for (i = 0; i < NPIECES; i++) {
         recipe(i, &r);
         for (p = 0; p < P_NPARAMS; p++)
-            proj.slot[i].par[p] = p < V3_NPARAMS ? o->slot[i].par[p] : r.par[p];
+            proj.slot[i].par[p] = p < V3_NPARAMS && p != P_HITS ? o->slot[i].par[p] : r.par[p];
         proj.slot[i].pool = o->slot[i].pool;
     }
     recipe(proj.piece, &r);
     for (p = 0; p < P_NPARAMS; p++)
-        proj.par[p] = p < V3_NPARAMS ? o->par[p] : r.par[p];
+        proj.par[p] = p < V3_NPARAMS && p != P_HITS ? o->par[p] : r.par[p];
 }
 
 int project_load(void)
@@ -157,4 +157,5 @@ void project_apply(void)
     for (i = 0; i < P_NPARAMS; i++)
         en_set(i, proj.par[i]);
     en_pool(proj.pool);
+    en_key_free(proj.keysfree);
 }

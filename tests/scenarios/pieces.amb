@@ -5,13 +5,13 @@ expect piece 0
 tap ENV
 spin K1 -10
 expect par0 50
-# the next piece: Departures, its recipe (tempo 60, no pulse, C# Ionian)
+# the next piece: Off-World, its recipe (tempo 60, C Aeolian)
 turn PRESET 1
 expect piece 1
 expect par18 60
-expect par3 0
-expect par19 1
-expect pool 0xAB5
+expect par3 35
+expect par19 0
+expect pool 0x5AD
 wait 8000
 shot departures.png
 # and Voices
@@ -22,9 +22,9 @@ wait 20000
 shot voices.png
 expect pad_level >10
 # the pad's colour (the Pad page's fourth knob), kept with the piece (Voices starts as Voices)
-expect par22 1
+expect par22 2
 spin K4 -1
-expect par22 0
+expect par22 1
 wait 3000
 # back to Garden: as it was left
 turn PRESET -2
@@ -34,7 +34,7 @@ expect par0 50
 spin K4 1
 expect par22 1
 turn PRESET 2
-expect par22 0
+expect par22 1
 turn PRESET -2
 expect par22 1
 # SAVE held: Garden's recipe again

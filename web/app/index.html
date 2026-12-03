@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#f6eeb5">
-<title>AMB-1 · A generative ambient garden</title>
-<meta name="description" content="AMB-1: a generative ambient garden.">
+<meta name="theme-color" content="#080b12">
+<title>fm1-vang1 · Generative ambience of Blade Runner - a replicant of Amb-1</title>
+<meta name="description" content="fm1-vang1: generative ambience of Blade Runner - a replicant of Amb-1.">
 <style>
-/* the colours of Ambient 1: Music for Airports (1978): the map's paper, its greens, its rivers, the ink */
+/* the city of Blade Runner at night: blue-black, warm lamp-light, amber signs, teal neon */
 :root {
-  --paper: #f6eeb5; --green-1: #d0dc92; --green-2: #c2ce7f; --green-3: #9cb16f;
-  --river: #85c3c1; --river-2: #549995; --ink: #1d1b02;
-  color-scheme: light;
+  --paper: #080b12; --green-1: #172131; --green-2: #22384a; --green-3: #8a4a1e;
+  --river: #7a3a12; --river-2: #38d8d0; --ink: #f8e0ac; --panel: #121a28;
+  color-scheme: dark;
 }
 body { background: var(--paper); color: var(--ink); margin: 0; padding-inline: 16px; padding-block: 12px 40px;
        font: 15px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
@@ -26,7 +26,7 @@ a { color: var(--ink); }
 button, select, input { font: inherit; color: var(--ink); }
 button { background: var(--green-1); border: 1px solid var(--ink); padding: 2px 10px; cursor: pointer; }
 button[aria-pressed="true"] { background: var(--river); }
-select { background: #fffbe0; border: 1px solid var(--ink); padding: 1px 2px; }
+select { background: var(--panel); border: 1px solid var(--ink); padding: 1px 2px; }
 input[type="range"] { accent-color: var(--river-2); width: 100%; margin: 0; }
 input[type="checkbox"] { accent-color: var(--river-2); }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0; }
@@ -47,17 +47,30 @@ input[type="checkbox"] { accent-color: var(--river-2); }
 #display { flex: 1 1 0; min-width: 0; }
 canvas { display: block; width: 100%; aspect-ratio: 1 / 1.1; cursor: pointer; touch-action: manipulation; }
 #msg { min-height: 1.4em; margin: 2px 0; }
+/* the keyboard: the FM-1's 27 keys, F3 to G5 */
+#play-box .bar { margin: 2px 0 6px; }
+#piano { position: relative; height: 112px; user-select: none; -webkit-user-select: none; touch-action: none; }
+#piano button { position: absolute; top: 0; margin: 0; padding: 0 0 3px; border: 1px solid var(--paper); border-radius: 0 0 3px 3px;
+  display: flex; align-items: flex-end; justify-content: center; font-size: 11px; line-height: 1; touch-action: none; }
+#piano button.white { height: 100%; background: #d9c9a0; color: #080b12; }
+#piano button.black { height: 62%; background: #22384a; color: #f8e0ac; z-index: 1; border-color: #080b12; }
+#piano button.white.out { background: #6f6a5c; }
+#piano button.black.out { background: #10151e; color: #7d745e; }
+#piano button.snd { background: #ff8a30; color: #080b12; }
+#piano button.down { background: #38d8d0; color: #080b12; }
+#keyState { font-size: 13px; }
 fieldset { border: 1px solid var(--ink); margin: 0 0 10px; padding: 4px 10px 8px; }
 legend { text-transform: uppercase; padding: 0 4px; }
 table { width: 100%; border-collapse: collapse; }
 td { padding: 3px 0; vertical-align: middle; }
 td.n { width: 6.5em; }
 td.v { width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
-#scale button { width: 2.6em; padding: 2px 0; margin: 1px; background: #fffbe0; }
+#scale button { width: 2.6em; padding: 2px 0; margin: 1px; background: var(--panel); }
 #scale button[aria-pressed="true"] { background: var(--green-3); }
 #scale button.root { outline: 2px solid var(--river-2); outline-offset: -3px; }
 #go { font-size: 17px; padding: 4px 18px; background: var(--river); }
 #foot { margin-top: 16px; font-size: 13px; }
+details summary { cursor: pointer; margin: 6px 0 4px; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 #scale button.root:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -66,8 +79,8 @@ td.v { width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
 <body>
 <div id="page">
 <main>
-<h1>AMB-1</h1>
-<p id="sub">A generative ambient garden</p>
+<h1>fm1-vang1</h1>
+<p id="sub">Generative ambience of Blade Runner - a replicant of Amb-1</p>
 <hr>
 
 <div class="bar">
@@ -78,10 +91,12 @@ td.v { width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
   <button id="play" hidden>Rest</button>
   <button id="freeze" aria-pressed="false">Freeze</button>
   <button id="next">Next chord</button>
-  <label for="colour">Pad</label> <select id="colour"><option value="0">Rhodes</option><option value="1">Voices</option></select>
+  <label for="colour">Pad</label> <select id="colour"><option value="0">Brass</option><option value="1">Pad</option><option value="2">Strings</option><option value="3">Choir</option></select>
+  <label for="voice">Lead</label> <select id="voice"><option value="0">Synth</option><option value="1">Sax</option></select>
+  <label for="keys">Keys</label> <select id="keys"><option value="0">Crisp</option><option value="1">Soft</option><option value="2">Glass</option></select>
   <span role="group" aria-labelledby="octName">
-    <span id="octName">Bells octave</span> <button id="octDn" aria-label="Bells an octave down">&minus;</button>
-    <span id="octVal">0</span> <button id="octUp" aria-label="Bells an octave up">+</button></span>
+    <span id="octName">Lead octave</span> <button id="octDn" aria-label="Lead an octave down">&minus;</button>
+    <span id="octVal">0</span> <button id="octUp" aria-label="Lead an octave up">+</button></span>
 </div>
 
 <div id="wrap">
@@ -89,10 +104,19 @@ td.v { width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
     <div id="stage">
       <nav id="tracks" aria-label="Pieces"><p class="cap" aria-hidden="true">Pieces</p></nav>
       <div id="display">
-        <canvas id="ring" role="img" aria-label="The garden: the scale as a ring of twelve notes, the bell loops around it, the pulse below."></canvas>
+        <canvas id="ring" role="img" aria-label="The garden: the scale as a ring of twelve notes, the loops around it, the ambience below."></canvas>
         <p id="msg" role="status"></p>
       </div>
     </div>
+    <fieldset id="play-box"><legend>Play the lead</legend>
+      <div class="bar">
+        <label for="snap">Notes</label> <select id="snap"><option value="0">Scale</option><option value="1">Free</option></select>
+        <button id="fall" type="button" title="Hold a note, then press: it slides an octave down (computer key C)">Ribbon fall</button>
+        <span id="keyState"></span>
+      </div>
+      <div id="piano" role="group" aria-label="Keyboard, F3 to G5"></div>
+      <p id="keyHelp" style="font-size:13px;margin:6px 0 0">Click or touch the keys, or use the computer keyboard: A S D F G H J K L are white keys from middle C, W E T Y U O P the black ones. Z and X: octave. C: ribbon fall.</p>
+    </fieldset>
   </div>
   <div id="right"></div>
 </div>
@@ -101,9 +125,9 @@ td.v { width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
 <div id="announce" class="sr" aria-live="polite" aria-atomic="true"></div>
 </main>
 <hr>
-<footer id="foot">Click a note on the ring, or its button under Key, to add it to the scale or take it out. Each piece keeps its settings in this browser.
+<footer id="foot">Click a note on the ring, or its button under Key, Scale and tuning, to add it to the scale or take it out. Each piece keeps its settings in this browser.
   <button id="reset">Reset this piece</button> <label><input type="checkbox" id="awake"> Keep screen on</label><br>
-  After Brian Eno, <i>Ambient 1: Music for Airports</i> (1978). The same engine runs on the M-VAVE FM-1.</footer>
+  Inspired by Vangelis. Built on AMB-1 by Charles Vestal (MPL-2.0). The same engine runs on the M-VAVE FM-1.</footer>
 </div>
 
 <script>
@@ -111,24 +135,26 @@ td.v { width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
 // ------------------------------------------------------------------ the engine's names (amb.h)
 const P = { PAD: 0, BELLS: 1, BASS: 2, PULSE: 3, DENSITY: 4, EVOLVE: 5, DRIFT: 6, HITS: 7, ECHO: 8, ETIME: 9, REVERB: 10, SIZE: 11,
             BRIGHT: 12, SWELL: 13, BTONE: 14, MOTION: 15, TUNE: 16, MIDI: 17, TEMPO: 18, ROOT: 19, MODE: 20, BOCT: 21, PADTONE: 22,
-            BASSOCT: 23, GLIDE: 24, FIFTH: 25, SWING: 26, HATS: 27 };
+            BASSOCT: 23, GLIDE: 24, FIFTH: 25, SWING: 26, HATS: 27, MACHINE: 28, LEADVOICE: 29, KEYS: 30, STYLE: 31 };
+const ST_KEY = 32 + 4 * 29;                     // amb_api.c: the player's note, the mask, the state
 const NLOOP = 4, LOOP_MAX = 29;
-const STORE = "eno-app-1";
+const STORE = "vang-app-9";
 // the layers, as the FM-1's pages: [parameter, its name there]
 const GROUPS = [
-  ["Garden", [[P.EVOLVE, "Evolve"], [P.MOTION, "Motion"], [P.DRIFT, "Drift"]]],
+  ["Movement", [[P.EVOLVE, "Evolve"], [P.MOTION, "Motion"], [P.DRIFT, "Drift"]]],
   ["Pad", [[P.PAD, "Level"], [P.SWELL, "Swell"], [P.BRIGHT, "Bright"]]],
-  ["Bells", [[P.BELLS, "Level"], [P.DENSITY, "Density"], [P.BTONE, "Tone"]]],
+  ["Lead and keys", [[P.BELLS, "Level"], [P.DENSITY, "Density"], [P.BTONE, "Tone"]]],
   ["Bass", [[P.BASS, "Level"], [P.BASSOCT, "Octave"], [P.GLIDE, "Glide"], [P.FIFTH, "Fifth"]]],
-  ["Pulse", [[P.PULSE, "Level"], [P.HITS, "Hits"], [P.SWING, "Swing"], [P.HATS, "Hats"]]],
+  ["Ambience", [[P.PULSE, "Level"], [P.SWING, "City"], [P.MACHINE, "Machine"], [P.HATS, "Rain"]]],
   ["Space", [[P.ECHO, "Echo"], [P.ETIME, "Echo time"], [P.REVERB, "Reverb"], [P.SIZE, "Size"]]],
 ];
-const TIP = { [P.DENSITY]: "notes per bell loop", [P.EVOLVE]: "how often things change and rest", [P.DRIFT]: "how long a chord lasts",
-              [P.HITS]: "pulse hits", [P.ECHO]: "tape echo send", [P.ETIME]: "tape loop length", [P.REVERB]: "plate send",
+const TIP = { [P.DENSITY]: "how many notes and phrases", [P.EVOLVE]: "how often things change and rest", [P.DRIFT]: "how long a chord lasts",
+              [P.HITS]: "how often a distant drum sounds", [P.ECHO]: "tape echo send", [P.ETIME]: "tape loop length", [P.REVERB]: "plate send",
               [P.SIZE]: "plate decay, echo feedback", [P.BRIGHT]: "pad filter", [P.SWELL]: "breath length",
               [P.BTONE]: "round to metallic", [P.MOTION]: "how far it drifts and swells", [P.BASSOCT]: "the bass an octave down or up",
               [P.GLIDE]: "how slowly the bass slides to its note", [P.FIFTH]: "how often the bass leans on the fifth",
-              [P.SWING]: "the off sixteenths late", [P.HATS]: "dark and long to bright and crisp" };
+              [P.SWING]: "traffic, a passing train, craft, a far horn, glassy swells",
+              [P.MACHINE]: "a machine that visits every few minutes", [P.HATS]: "rain and single drops" };
 const $ = (id) => document.getElementById(id);
 // names in words, as the FM-1's screen reader says them (ui.c CHORD_Q, firmware/words.tsv)
 const SPOKEN_NOTE = { "C#": "C sharp", "Eb": "E flat", "F#": "F sharp", "Ab": "A flat", "Bb": "B flat" };
@@ -204,6 +230,7 @@ function sendAll() {
   for (let p = 0; p < W.app_nparams(); p++) send({ t: "set", p, v: par(p) });
   send({ t: "set", p: P.MIDI, v: 0 });
   send({ t: "pool", v: cur().pool });
+  send({ t: "keyfree", v: S.free ? 1 : 0 });
 }
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 async function begin() {
@@ -239,7 +266,7 @@ async function begin() {
       node.port.onmessage = (e) => {
         const m = e.data;
         if (m.t === "ready") res();
-        else if (m.t === "state") { state = m.st; drumPat = m.pat; moving = true; watch(); }
+        else if (m.t === "state") { state = m.st; drumPat = m.pat; moving = true; watch(); paintKeys(); }
       };
     });
     queue = [{ t: "seed", v: (Date.now() & 0xffff) }];
@@ -266,7 +293,7 @@ async function begin() {
   }
 }
 // A second of silence, looping: a media element playing keeps the page's audio going with the screen locked
-// and puts AMB-1 on the lock screen (Play / Rest through the media session).
+// and puts fm1-vang1 on the lock screen (Play / Rest through the media session).
 let silent = null;
 function keepAlive() {
   const n = 8000, b = new ArrayBuffer(44 + 2 * n), v = new DataView(b);
@@ -305,7 +332,7 @@ function watch() {
   const words = sayChord(name);
   if (words === heard.chord) return;
   heard.chord = words;
-  $("ring").setAttribute("aria-label", `The garden: the chord ${words}, in ${spokenKey()}. The scale as a ring of twelve notes, the bell loops around it, the pulse below.`);
+  $("ring").setAttribute("aria-label", `The garden: the chord ${words}, in ${spokenKey()}. The scale as a ring of twelve notes, the loops around it, the ambience below.`);
   clearTimeout(chordT);                                     // at most a chord every 4 s
   chordT = setTimeout(hear, Math.max(0, 4000 - (performance.now() - chordAt)));
 }
@@ -318,7 +345,7 @@ function setPlaying(on) {
 }
 function mediaSession() {
   if (!navigator.mediaSession || !window.MediaMetadata) return;
-  navigator.mediaSession.metadata = new MediaMetadata({ title: pieceName(S.piece), artist: "AMB-1" });
+  navigator.mediaSession.metadata = new MediaMetadata({ title: pieceName(S.piece), artist: "fm1-vang1" });
   try {
     navigator.mediaSession.setActionHandler("play", () => setPlaying(true));
     navigator.mediaSession.setActionHandler("pause", () => setPlaying(false));
@@ -410,6 +437,7 @@ function rangeRow(p, label) {
   };
   return tr;
 }
+let scaleOpen = false;
 function build() {
   const right = $("right");
   right.innerHTML = "";
@@ -427,14 +455,16 @@ function build() {
     const tr = document.createElement("tr");
     tr.innerHTML = `<td class="n"><label for="${id}">${label}</label></td><td colspan="2"><select id="${id}"></select></td>`;
     const s = tr.querySelector("select");
-    opts.forEach((o, i) => { const e = document.createElement("option"); e.value = i; e.textContent = o; s.appendChild(e); });
+    opts.forEach((o, i) => { const [v, text] = Array.isArray(o) ? o : [i, o]; const e = document.createElement("option"); e.value = v; e.textContent = text; s.appendChild(e); });
     s.value = value;
     s.onchange = () => on(+s.value);
     t.appendChild(tr);
   };
   sel("Root", "root", Array.from({ length: 12 }, (_, i) => note(i)), par(P.ROOT), (v) => { setPar(P.ROOT, v); refresh(); });
-  const modes = Array.from({ length: W.app_nmodes() }, (_, m) => ptext(P.MODE, m));
-  sel("Mode", "mode", modeName() === "Custom" ? modes.map((m, i) => (i === par(P.MODE) ? m + " (changed)" : m)) : modes, par(P.MODE),
+  // four modes are enough here; the engine's numbers stay as they are
+  const MODES = [[1, "Dorian"], [5, "Aeolian (minor)"], [2, "Phrygian (dark)"], [3, "Lydian (bright)"]];
+  const cm = par(P.MODE), custom = modeName() === "Custom";
+  sel("Mode", "mode", MODES.map(([m, name]) => [m, custom && m === cm ? name + " (changed)" : name]), cm,
       (m) => { setPar(P.MODE, m); setPool(W.app_mode_pool(m)); refresh(); });
   const tr = document.createElement("tr");
   tr.innerHTML = `<td class="n" id="scaleName">Scale</td><td colspan="2" id="scale" role="group" aria-labelledby="scaleName"></td>`;
@@ -449,9 +479,14 @@ function build() {
     b.onclick = () => toggleNote(i);
     tr.lastChild.appendChild(b);
   }
-  t.appendChild(tr);
+  const more = document.createElement("details"), mt = document.createElement("table");
+  more.innerHTML = `<summary>Scale and tuning</summary>`;
+  more.open = scaleOpen;
+  more.ontoggle = () => { scaleOpen = more.open; };
+  mt.appendChild(tr);
+  mt.appendChild(rangeRow(P.TUNE));
+  more.appendChild(mt);
   t.appendChild(rangeRow(P.TEMPO));
-  t.appendChild(rangeRow(P.TUNE));
   const vr = document.createElement("tr");
   vr.innerHTML = `<td class="n"><label for="vol">Volume</label></td><td><input type="range" id="vol" min="0" max="4096" step="16"></td><td class="v"></td>`;
   const vol = vr.querySelector("input"), vout = vr.querySelector(".v");
@@ -462,6 +497,7 @@ function build() {
   vol.oninput = () => { S.gain = +vol.value; send({ t: "gain", v: S.gain }); volText(); save(); };
   t.appendChild(vr);
   fs.appendChild(t);
+  fs.appendChild(more);
   right.appendChild(fs);
 }
 const keyLine = () => `${note(par(P.ROOT))} ${modeName()}, ${par(P.TEMPO)} bpm`;
@@ -485,6 +521,8 @@ function refresh() {
   buildTracks();
   $("keyLine").textContent = keyLine();
   $("colour").value = par(P.PADTONE);
+  $("voice").value = par(P.LEADVOICE);
+  $("keys").value = par(P.KEYS);
   $("octVal").textContent = ptext(P.BOCT, par(P.BOCT));
   $("reset").textContent = `Reset ${pieceName(S.piece)}`;
   delete $("reset").dataset.armed;
@@ -492,10 +530,10 @@ function refresh() {
   dirty = true;
 }
 
-// ------------------------------------------------------------------ the ring, in the cover's colours
+// ------------------------------------------------------------------ the ring, in the city's colours
 let state = null, drumPat = [0, 0, 0], dirty = true;
 const cv = $("ring"), g = cv.getContext("2d");
-const C = { paper: "#f6eeb5", g1: "#d0dc92", g2: "#c2ce7f", g3: "#9cb16f", river: "#85c3c1", river2: "#549995", ink: "#1d1b02" };
+const C = { paper: "#080b12", g1: "#1c2a3e", g2: "#21465a", g3: "#96511f", river: "#2ba9a6", river2: "#8cfff6", ink: "#f8e0ac" };
 const FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
 let geom = null;
 function size() {
@@ -551,15 +589,12 @@ function draw() {
     g.font = `300 ${Math.round(R * 0.13)}px ${FONT}`;
     g.fillText(cstr(W.app_chord_name(st[2], st[4], st[5], st[6], st[7])), cx, cy);
   }
-  // below: the three pulse rings
+  // below: the ambience: the city and machine, the drops
   const by = w + (h - w) * 0.45, pr = Math.min(R * 0.1, (h - w) * 0.36);
-  for (let k = 0; k < 3; k++) {
-    const n = W.app_drum_n(k), x0 = w / 2 + (k - 1) * pr * 2.8, pos = st ? st[25 + k] : -1, rest = st && st[31] > 0;
-    for (let s = 0; s < n; s++) {
-      const a = (s / n) * Math.PI * 2, x = x0 + Math.sin(a) * pr, y = by - Math.cos(a) * pr, hit = (drumPat[k] >> s) & 1, now = on && s === pos;
-      if (hit) disc(x, y, R * (now ? 0.022 : 0.015), rest ? C.g1 : now ? C.ink : C.g3);   /* resting: faded */
-      else disc(x, y, R * (now ? 0.01 : 0.005), now ? C.ink : C.g3);
-    }
+  for (let k = 1; k < 3; k++) {
+    const x = w / 2 + (k - 1.5) * pr * 2.8, glow = st ? Math.min(1, st[28 + k]) : 0;
+    disc(x, by, R * 0.01, C.g3);
+    if (glow > 0.02) disc(x, by, pr * (0.15 + 0.7 * glow), C.g3);
   }
 }
 // the playheads move with the music; with reduced motion asked for, the ring is redrawn every 2 s instead
@@ -580,12 +615,108 @@ cv.addEventListener("click", (e) => {
   if (best >= 0) toggleNote(best);
 });
 
+// ------------------------------------------------------------------ the keyboard: the player's lead
+const KEY_LO = 53, KEY_HI = 79;                             // F3 .. G5, as on the FM-1
+const BLACK = [1, 3, 6, 8, 10];
+const PC_KEYS = { KeyA: 60, KeyW: 61, KeyS: 62, KeyE: 63, KeyD: 64, KeyF: 65, KeyT: 66, KeyG: 67, KeyY: 68, KeyH: 69,
+                  KeyU: 70, KeyJ: 71, KeyK: 72, KeyO: 73, KeyL: 74, KeyP: 75, Semicolon: 76, Quote: 77 };
+const keyEls = new Map(), holders = new Map();               // note -> its button; what holds a note -> the note
+let painted = "";
+function noteOn(who, n) {
+  if (!ready) { msg("Press Begin first."); return; }
+  if (holders.get(who) === n) return;
+  noteOff(who);
+  const already = [...holders.values()].includes(n);
+  holders.set(who, n);
+  if (!already) send({ t: "key", n, v: 1 });
+  const el = keyEls.get(n);
+  if (el) el.classList.add("down");
+}
+function noteOff(who) {
+  if (!holders.has(who)) return;
+  const n = holders.get(who);
+  holders.delete(who);
+  if ([...holders.values()].includes(n)) return;            // still held by another finger or key
+  send({ t: "key", n, v: 0 });
+  const el = keyEls.get(n);
+  if (el) el.classList.remove("down");
+}
+function releaseAll() { [...holders.keys()].forEach(noteOff); }
+function paintKeys() {
+  if (!state) return;
+  const snd = state[ST_KEY], mask = state[ST_KEY + 1], st = state[ST_KEY + 2], oct = par(P.BOCT);
+  const sig = `${snd} ${mask} ${st} ${oct}`;
+  if (sig === painted) return;
+  painted = sig;
+  for (const [n, el] of keyEls) {
+    el.classList.toggle("out", !((mask >> (n % 12)) & 1));
+    el.classList.toggle("snd", snd > 0 && n === snd - 12 * oct);
+  }
+  $("keyState").textContent = st === 2 ? "You have the lead" : st === 1 ? "The lead waits for you" : "";
+}
+function buildPiano() {
+  const el = $("piano"), whites = [];
+  for (let n = KEY_LO; n <= KEY_HI; n++) if (!BLACK.includes(n % 12)) whites.push(n);
+  const w = 100 / whites.length;
+  let seen = 0;
+  for (let n = KEY_LO; n <= KEY_HI; n++) {
+    const b = document.createElement("button"), black = BLACK.includes(n % 12), name = `${note(n % 12)}${Math.floor(n / 12) - 1}`;
+    b.type = "button";
+    b.className = black ? "black" : "white";
+    b.dataset.n = n;
+    b.setAttribute("aria-label", `${sayNote(note(n % 12))} ${Math.floor(n / 12) - 1}`);
+    b.textContent = n % 12 === 0 ? name : "";
+    b.style.left = black ? `${seen * w - w * 0.32}%` : `${seen * w}%`;
+    b.style.width = black ? `${w * 0.64}%` : `${w}%`;
+    if (!black) seen++;
+    // from the keyboard, on a focused key: Space or Enter, held
+    b.addEventListener("keydown", (e) => { if ((e.code === "Space" || e.code === "Enter") && !e.repeat) { e.preventDefault(); noteOn("focus" + n, n); } });
+    b.addEventListener("keyup", (e) => { if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); noteOff("focus" + n); } });
+    b.addEventListener("blur", () => noteOff("focus" + n));
+    keyEls.set(n, b);
+    el.appendChild(b);
+  }
+  // fingers and mouse: press, slide across, let go
+  const under = (e) => { const t = document.elementFromPoint(e.clientX, e.clientY); return t && t.parentElement === el ? +t.dataset.n : -1; };
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button > 0) return;
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    const n = under(e);
+    if (n >= 0) noteOn("ptr" + e.pointerId, n);
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!el.hasPointerCapture(e.pointerId)) return;
+    const n = under(e);
+    if (n >= 0) noteOn("ptr" + e.pointerId, n); else noteOff("ptr" + e.pointerId);
+  });
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(ev, (e) => noteOff("ptr" + e.pointerId));
+  el.addEventListener("contextmenu", (e) => e.preventDefault());
+}
+function octave(d) { setPar(P.BOCT, par(P.BOCT) + d); refresh(); painted = ""; msg(`Lead octave ${ptext(P.BOCT, par(P.BOCT))}`); }
+window.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const n = PC_KEYS[e.code];
+  if (n !== undefined) { e.preventDefault(); if (!e.repeat) noteOn(e.code, n); return; }
+  if (e.repeat) return;
+  if (e.code === "KeyZ") { e.preventDefault(); octave(-1); }
+  else if (e.code === "KeyX") { e.preventDefault(); octave(1); }
+  else if (e.code === "KeyC") { e.preventDefault(); send({ t: "fall" }); }
+});
+window.addEventListener("keyup", (e) => noteOff(e.code));
+window.addEventListener("blur", releaseAll);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") releaseAll(); });
+
 // ------------------------------------------------------------------ start
 (async function main() {
   await loadWasm();
   S = loadStore();
   if (typeof S.gain !== "number") S.gain = 2400;
   refresh();
+  buildPiano();
+  $("snap").value = S.free ? 1 : 0;
+  $("snap").onchange = (e) => { S.free = e.target.value === "1"; send({ t: "keyfree", v: S.free ? 1 : 0 }); save(); e.target.blur(); };
+  $("fall").onclick = () => send({ t: "fall" });
   size();
   new ResizeObserver(size).observe(cv);
   requestAnimationFrame(tick);
@@ -603,9 +734,10 @@ cv.addEventListener("click", (e) => {
     if (ready) tell(playing ? "Next chord, on the bar" : "Next chord");
   };
   $("colour").onchange = (e) => { setPar(P.PADTONE, +e.target.value); refresh(); };
-  const oct = (d) => { setPar(P.BOCT, par(P.BOCT) + d); refresh(); msg(`Bells octave ${ptext(P.BOCT, par(P.BOCT))}`); };
-  $("octDn").onclick = () => oct(-1);
-  $("octUp").onclick = () => oct(1);
+  $("voice").onchange = (e) => { setPar(P.LEADVOICE, +e.target.value); refresh(); };
+  $("keys").onchange = (e) => { setPar(P.KEYS, +e.target.value); refresh(); };
+  $("octDn").onclick = () => octave(-1);
+  $("octUp").onclick = () => octave(1);
   $("awake").checked = !!S.awake;
   $("awake").onchange = (e) => { S.awake = e.target.checked; wake(S.awake); save(); };
   $("reset").onclick = (e) => {

@@ -35,6 +35,7 @@ release SAVE
 wait 200
 expect par0 60
 tap FX
+tap FX
 turn K2 1 80
 wait 100
 shot space_turning.png
@@ -43,4 +44,4 @@ press HOME
 turn SELECT 3 100
 release HOME
 expect par18 75
-expect view 5
+expect view 6

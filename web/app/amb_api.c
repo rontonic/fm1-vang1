@@ -27,6 +27,9 @@ API void app_freeze(int on) { en_freeze(on); }
 API void app_seed(int s) { en_seed((uint32_t)s); }
 API void app_regrow(void) { en_regrow(); }
 API void app_panic(void) { en_panic(); }
+API void app_key(int note, int on) { en_key(note, on); }
+API void app_key_free(int f) { en_key_free(f); }
+API void app_key_fall(void) { en_key_fall(); }
 
 /* ---- audio: n (<= 1024) frames into out_l / out_r, float */
 static int32_t buf[2 * 1024];
@@ -46,7 +49,8 @@ API void app_render(int n, int gain_q12)
 }
 
 /* ---- what the screen draws: one flat array (layout in app.js, STATE) */
-#define ST_N (32 + EN_NLOOP * EN_LOOP_MAX)
+#define ST_KEY (32 + EN_NLOOP * EN_LOOP_MAX)        /* the keys: note, mask, state */
+#define ST_N (ST_KEY + 3)
 static float st[ST_N];
 API float *app_state(void)
 {
@@ -76,6 +80,9 @@ API float *app_state(void)
     for (l = 0; l < EN_NLOOP; l++)
         for (i = 0; i < EN_LOOP_MAX; i++)
             st[32 + l * EN_LOOP_MAX + i] = en_loop_note[l][i];
+    st[ST_KEY] = en_key_note;
+    st[ST_KEY + 1] = en_key_mask;
+    st[ST_KEY + 2] = en_key_state;
     return st;
 }
 API int app_state_len(void) { return ST_N; }

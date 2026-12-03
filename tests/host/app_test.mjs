@@ -12,7 +12,7 @@ const cstr = (p) => { const m = new Uint8Array(ex.memory.buffer); let e = p; whi
 let fails = 0;
 const check = (ok, what) => { if (!ok) { console.log("FAIL", what); fails++; } };
 check(ex.app_npieces() === 8, "eight pieces");
-check(cstr(ex.app_piece_name(2)) === "Voices", "piece 2 is Voices");
+check(cstr(ex.app_piece_name(2)) === "Pyramid", "piece 2 is Pyramid");
 check(ex.app_piece_par(1, 18) === 60, "Departures' tempo 60");
 check(cstr(ex.app_param_text(6, 100)) === "5:00", "Drift's text");
 check(cstr(ex.app_chord_name(2, 2, 5, 9, 0)) === "Dm7", "a chord's name: " + cstr(ex.app_chord_name(2, 2, 5, 9, 0)));

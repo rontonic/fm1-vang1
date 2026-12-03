@@ -4,7 +4,7 @@
  * "expect", its command, a reboot and the screen reader's dump.
  *
  * AMB-1's checks: playing frozen view piece pool dirty sixteenths ext pad_level bass_level chordroot chordN loopnotes
- * parN battery (fm1-base's own: store_writes clocks_out midi_out peak_db_max peak_db_min). Its commands: storev3 N
+ * parN keynote keystate scalekeys keysfree battery (fm1-base's own: store_writes clocks_out midi_out peak_db_max peak_db_min). Its commands: storev3 N
  * (the project as AMB-1 0.9 before the layer pages wrote it, format 3, the playing piece's Pad at N); battery N (the
  * battery read as N, plat.h's plat_battery: -1..4; "battery off" the simulator's own, full). */
 
@@ -19,6 +19,14 @@ int app_expect(const char *what, int *got)
         g = ui.view;
     else if (!strcmp(what, "piece"))
         g = proj.piece;
+    else if (!strcmp(what, "keynote"))            /* the played note sounding, 0 none */
+        g = en_key_note;
+    else if (!strcmp(what, "keystate"))           /* 0 the lead sings, 1 waiting for the player, 2 keys held */
+        g = en_key_state;
+    else if (!strcmp(what, "keysfree"))
+        g = proj.keysfree;
+    else if (!strcmp(what, "scalekeys"))
+        g = ui.scale;
     else if (!strcmp(what, "pool"))               /* the scale, relative to the root (hex ok) */
         g = proj.pool;
     else if (!strcmp(what, "battery"))

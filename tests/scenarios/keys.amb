@@ -1,0 +1,103 @@
+# the keys play the lead over the piece; SEL switches them to the scale; OCT- with a key held is the ribbon
+wait 3000
+expect scalekeys 0
+# D Dorian: key 9 is D4. It sounds, and the scale is left alone
+key 9 down
+wait 100
+expect keystate 2
+expect keynote 62
+expect pool 0x6AD
+shot playing.png
+# OCT- while it is held: the ribbon, not the octave
+tap OCT-
+wait 500
+expect par21 0
+expect keystate 2
+wav fall.wav
+wait 2500
+wavstop
+key 9 up
+wait 100
+expect keynote 0
+expect keystate 1
+# F#3 (key 1) is not in the scale: it sounds as a neighbour that is
+key 1 down
+wait 100
+expect keynote 53
+key 1 up
+wait 100
+# the lead sings again 10 s after the last key
+wait 10500
+expect keystate 0
+# OCT- with nothing held: the octave
+tap OCT-
+wait 100
+expect par21 -1
+key 9 down
+wait 100
+expect keynote 50
+key 9 up
+tap OCT+
+wait 100
+expect par21 0
+# SEL held with a key: that one note, and the keys stay playing
+press SEL
+wait 50
+tapkey 1
+release SEL
+wait 100
+expect pool 0x6BD
+expect scalekeys 0
+press SEL
+wait 50
+tapkey 1
+release SEL
+wait 100
+expect pool 0x6AD
+# SEL tapped while a key is held: the note is let go, the keys edit the scale
+key 9 down
+wait 100
+tap SEL
+wait 100
+expect scalekeys 1
+expect keystate 1
+shot scale.png
+key 9 up
+wait 100
+expect pool 0x6AD
+tap SEL
+wait 100
+expect scalekeys 0
+# MIDI in, channel 1: a note on and off plays, the scale is left alone
+midi 90 45 64
+wait 100
+expect keynote 69
+midi 80 45 00
+wait 100
+expect keynote 0
+midi 90 45 64
+wait 100
+midi 90 45 00
+wait 100
+expect keynote 0
+expect pool 0x6AD
+# playing while the garden rests
+tap PLAY
+wait 12000
+key 9 down
+wait 200
+expect keynote 62
+key 9 up
+# the cards
+wait 500
+press SEL
+wait 1000
+shot help_sel.png
+release SEL
+wait 100
+expect scalekeys 0
+press OCT-
+wait 1000
+shot help_octdn.png
+release OCT-
+wait 100

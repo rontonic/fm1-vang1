@@ -1,0 +1,83 @@
+# two pages on one button (ARP: Lead, Lead 2; FX: Ambience, Space); Lead 2's Keys and Notes; the Key page
+wait 500
+tap ARP
+expect view 2
+tap ARP
+expect view 3
+# Keys: Los Angeles is Soft; a click to Crisp and back
+expect par30 1
+spin K1 -1
+expect par30 0
+wait 200
+shot lead2.png
+spin K1 1
+expect par30 1
+# Notes: Free, and F#3 (not in D Dorian) sounds as itself
+expect keysfree 0
+spin K2 1
+expect keysfree 1
+key 1 down
+wait 100
+expect keynote 54
+key 1 up
+# the second page stays the second until its button is pressed again
+tap ARP
+expect view 2
+tap FX
+expect view 5
+tap FX
+expect view 6
+wait 200
+shot space.png
+tap FX
+expect view 5
+# from another page, a button opens its first page
+tap HOME
+tap ARP
+expect view 2
+# the Key page: Mode, one a turn, with its scale; Root; Tempo
+tap SEQ
+expect view 7
+turn K1 1
+wait 100
+expect par20 5
+expect pool 0x5AD
+wait 200
+shot key_aeolian.png
+turn K1 1
+wait 100
+expect par20 2
+wait 200
+shot key_phrygian.png
+turn K1 -1
+turn K1 -1
+wait 100
+expect par20 1
+spin K2 2
+expect par19 4
+spin K3 3
+expect par18 75
+tap GLO
+expect view 8
+wait 200
+shot setup.png
+# Notes is kept with the project
+tap SAVE
+reboot
+wait 300
+expect keysfree 1
+# the cards
+press FX
+wait 1000
+shot help_fx.png
+release FX
+wait 100
+press ARP
+wait 1000
+shot help_arp.png
+release ARP
+wait 100
+press SEQ
+wait 1000
+shot help_seq.png
+release SEQ

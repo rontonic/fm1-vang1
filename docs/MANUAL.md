@@ -67,15 +67,16 @@ AMB-1 starts playing as soon as you switch it on. Try this:
    soft pulse. Turn MASTER to set the volume.
 2. **Try another piece.** Turn PRESETS. Each of the eight pieces has its own key, tempo, sounds
    and amount of movement.
-3. **Change the scale.** Press a key whose note is lit to take that note out of the scale, so
-   nothing plays it. Press it again to bring it back. Press a key that isn't lit to add its note.
+3. **Play.** The keys play the lead over the piece. The lit keys are the notes that fit; a key
+   that isn't lit sounds as its nearest neighbour that is. Hold a key and press OCT− for a slow
+   fall down an octave. Ten seconds after your last note, the piece takes the lead back. To change
+   the scale, tap SEL (it lights), press the keys to take notes out or add them, and tap SEL again.
 4. **Move on.** Press EDIT, and the pad moves to the next chord at the start of the next bar.
 5. **Freeze.** Press REC to hold the chord and let the reverb ring on forever, while the bells and
    pulse go on above it. Press REC again to let it go.
-6. **Shape a layer.** Each layer has its own button: ENV for the pad, ARP for the bells, LFO for
-   the bass and SEQ for the pulse. FX opens the space, HOME the garden as a whole, and GLO the
-   setup. Turn KNOB 1–4 to set the four values at the bottom of the screen. KNOB 1 is always the
-   layer's level. Turn SELECT to step through the pages.
+6. **Shape a layer.** ENV opens the pad, ARP the lead (again: Lead 2), LFO the bass, and FX the
+   ambience (again: the space). HOME opens the movement, SEQ the key and GLO the setup. Turn
+   KNOB 1–4 to set the values at the bottom of the screen. Turn SELECT to step through the pages.
 7. **Rest.** Press PLAY, and the garden stops growing while its sounds slowly fade out. Press PLAY
    again and it grows back.
 
@@ -91,18 +92,19 @@ The drawing at the top shows every control. Here they are in more detail.
 
 | Control | What it does |
 |---|---|
-| Keys | The keys are the scale, and they light up for the notes in it. Press a key to add its note or take it out. Every octave of a note is the same key. The root always stays, and the scale keeps at least three notes. |
+| Keys | Play the lead over the piece. The lit keys are the notes that fit (over a hymn, the ones that sit well on the chord); the others sound as their nearest lit neighbour. The last key held sounds. |
+| SEL | The keys edit the scale instead (SEL is lit, and SCALE shows on the screen); tap it again to play. Held together with a key, it changes just that note. In the scale, a key adds its note or takes it out; every octave of a note is the same key; the root always stays, and the scale keeps at least three notes. |
 | PLAY | Grows or rests the garden. AMB-1 starts growing by itself when you switch it on. When it rests, the sounds slowly fade out and the reverb rings away. PLAY is lit green while it grows. |
 | REC | Freezes the chord. The reverb rings on forever, while the bells and pulse go on dry above it. Press REC again to thaw. It's lit while frozen. |
 | EDIT | Moves to the next chord at the start of the next bar, or right away while resting. |
 | HOME | Opens the Garden page, for the whole garden. |
-| ENV · ARP · LFO · SEQ | Open the layers' pages: Pad, Bells, Bass and Pulse. |
-| FX · GLO | Open the Space and Setup pages. The lit button shows which page you're on. |
+| ENV · ARP · LFO · FX | The layers' pages: Pad, Lead, Bass and Ambience. Press ARP again for Lead 2, and FX again for Space. |
+| SEQ · GLO | The Key and Setup pages. The lit button shows which page you're on, and the screen names it. |
 | SELECT | Turns to the previous or next page. To change the tempo from any page, hold HOME and turn SELECT. |
 | ALGORITHM | Picks the mode: Ionian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian, or pentatonic major or minor. It loads the mode's scale. Once you change the scale with the keys, it's Custom. |
 | PRESETS | Picks the piece. For the list, see [The pieces](#s6). |
 | KNOB 1–4 | Set the four values on the screen. A few clicks always move one step at a time, and a quick turn speeds up, so half a turn sweeps the whole range. |
-| OCT− / OCT+ | Move the bells down or up an octave, up to two either way, from any page. |
+| OCT− / OCT+ | Move the lead and the keys down or up an octave, up to two either way, from any page. With a key held, OCT− is the ribbon: the note falls slowly down an octave. |
 | MASTER | Sets the volume. |
 | SAVE | Saves all eight pieces. Hold it for 1.5 s to put the piece back to its recipe. |
 
@@ -150,7 +152,7 @@ AMB-1 grows four layers from one scale and one chord.
 - The **pad** is four breathing voices. Each one swells in, hangs and fades on its own cycle. The
   cycles have different lengths, around 11 to 19 seconds at first, like the tape loops of "2/1".
   Each voice takes its note of the chord as it starts, so the chord forms and dissolves instead of
-  sitting still. The pad can be a filtered Rhodes that blooms brighter as it swells, or sung voices.
+  sitting still. The pad can be a brass whose filter blooms as it swells, or a softer string-like pad.
   Every so often (set by **Drift**), the chord moves to another one in the scale. Voices on notes
   the new chord shares hold to the end of their breath. The others fade out and breathe in again on
   their new notes.
@@ -174,7 +176,7 @@ Two things move over it all:
 
 - A slow tide takes a few minutes to swing between sparse and full. Sparse means fewer bells, a
   darker pad, a quieter pulse and more reverb. **Motion** sets how far it swings, and how far the
-  smaller things wander: pitch, pan, the vowel and the echo's heads.
+  smaller things wander: pitch, pan, the filters and the echo's heads.
 - With **Evolve** up, the layers take rests. The pulse sits out two to four bars, the bass skips
   a chord, or a bell loop goes quiet for one time round.
 
@@ -189,10 +191,10 @@ Tune, MIDI out and Lights are shared by all the pieces.
 
 | Piece | What it is |
 |---|---|
-| **Garden** | D Dorian, 72: everything, gently. Rhodes. |
-| **Departures** | C# Ionian, 60: soft, slowed-piano bells an octave down over a quiet Rhodes, as "1/1". |
-| **Voices** | F Aeolian, 56: only the sung voices on unequal loops and a low bass, as "2/1". |
-| **Afternoon** | G Lydian, 84: a bright Rhodes, busier bells, a light pulse. |
+| **Garden** | D Dorian, 72: everything, gently. Brass. |
+| **Departures** | C# Ionian, 60: soft, slowed-piano bells an octave down over a quiet brass, as "1/1". |
+| **Voices** | F Aeolian, 56: only the soft pad on unequal loops and a low bass, as "2/1". |
+| **Afternoon** | G Lydian, 84: a bright brass, busier bells, a light pulse. |
 | **Night Bus** | A Aeolian, 96: the pulse forward, metallic bells, short echoes. |
 | **Shoreline** | E pentatonic major, 64: dark, round bells lost in long echoes, as "2/2". |
 | **Glass** | Eb pentatonic minor, 76: clangy bells an octave up, dense. |
@@ -213,7 +215,7 @@ the layer's level. Turn SELECT to step through the pages in this order.
 - **Evolve** sets how restless the garden is. At 0, the loops repeat exactly. Turn it up, and now
   and then a bell note changes or moves as its loop comes round, the pulse patterns turn and gain
   or lose a hit, and the layers take rests.
-- **Motion** sets how far the tide swings, and how much the pitch, pan, vowel and echo wander. At
+- **Motion** sets how far the tide swings, and how much the pitch, pan, filter and echo wander. At
   0, the echo stays put, with one head left and one right.
 - **Drift** sets how long a chord lasts before the pad moves on, from 20 seconds to 5 minutes,
   each time a little more or less. Press EDIT to move on now.
@@ -224,9 +226,12 @@ the layer's level. Turn SELECT to step through the pages in this order.
 
 - **Level** sets the pad's volume.
 - **Swell** sets how long the voices breathe, from a few seconds to about half a minute.
-- **Bright** opens the pad's filter and brightens the Rhodes. With Voices, it also moves the vowel
-  from "oo" to "eh".
-- **Colour** picks Rhodes or Voices. Each piece keeps its own.
+- **Bright** opens the voices' filters.
+- **Colour** picks the pad's instrument: Brass, Pad, Strings (airy pulse waves) or Choir (vowel formants). Each piece keeps its own.
+
+**Note (this fork):** the Bells page is now **Lead** (ARP: a gliding lead and a soft electric piano), and the
+Pulse page is now **Ambience** (FX: Level, City, Machine, Rain). The Lead page's fourth knob is **Voice** (Synth, Sax); OCT− and OCT+ set the octave. The Bells and Pulse sections below describe the
+original.
 
 ### ARP: Bells
 
@@ -247,7 +252,7 @@ the layer's level. Turn SELECT to step through the pages in this order.
 - **Glide** sets how slowly the bass slides to its next note, from a quick step to over a second.
 - **Fifth** sets how often the bass leans on the fifth, halfway through a chord.
 
-### SEQ: Pulse
+### SEQ: Pulse (the original)
 
 ![The Pulse page: LEVEL 40, HITS 35, SWING 50%, HATS 50](img/screen-pulse.png "The Pulse page")
 
@@ -256,7 +261,7 @@ the layer's level. Turn SELECT to step through the pages in this order.
 - **Swing** pushes the off sixteenths later, from straight (50%) to a heavy lilt (75%).
 - **Hats** goes from dark and long to bright and crisp.
 
-### FX: Space
+### FX again: Space
 
 ![The Space page: ECHO 45, ECHO TIME 1 bar, REVERB 65, SIZE 80](img/screen-space.png "The Space page")
 
@@ -269,14 +274,22 @@ the layer's level. Turn SELECT to step through the pages in this order.
 - **Size** sets how long the plate rings, from a room to a long hall, and how many times the echo
   comes back.
 
+### ARP again: Lead 2
+
+- **Keys** picks the sound of the loops: Crisp or Soft electric piano, or Glass (no strike, only the chord's tones). Each piece keeps its own.
+- **Notes** sets what the keys play: Scale (only the notes that fit) or Free (all twelve).
+
+### SEQ: Key
+
+- **Mode** picks Dorian, Aeolian, Phrygian or Lydian, with its scale. ALGORITHM does the same.
+- **Root** sets the key's root note, and the scale moves with it.
+- **Tempo** goes from 30 to 120.
+
 ### GLO: Setup
 
-![The Setup page: ROOT D, TUNE 0, MIDI OUT On, LIGHTS On](img/screen-setup.png "The Setup page")
-
-- **Root** sets the key's root note, and the scale moves with it.
 - **Tune** fine-tunes AMB-1 by up to 50 cents either way.
 - **MIDI out** turns MIDI out on or off.
-- **Lights** has three settings. With On, the keys light the scale, and the unlit buttons glow
+- **Lights** has three settings. With On, the keys light the notes that fit, and the unlit buttons glow
   dimly so you can find them on the black FM-1. With Keys, only the keys light. Off turns the
   lights off.
 
@@ -288,7 +301,7 @@ The top right of this page shows how much of the FM-1's time the sound takes (CP
 
 MIDI comes in over USB and the TRS jack, and goes out over USB.
 
-- A note on channel 1 adds its note to the scale or takes it out, like a key.
+- Notes on channel 1 play the lead, as the keys do. While SEL has the keys on the scale, a note on adds its note or takes it out instead.
 - When MIDI clock comes in, AMB-1 follows its beat, and start and stop start and stop the garden.
   The screen shows EXT for the tempo.
 - MIDI out is on by default. The pad plays on channel 1, the bells on 2, the bass on 3 and the
@@ -389,7 +402,7 @@ The defaults are Garden's; each piece has its own.
 | Pad | Level | 0–100 | 60 |
 | Pad | Swell | 0–100 | 60 |
 | Pad | Bright | 0–100 | 40 |
-| Pad | Colour | Rhodes, Voices | Rhodes |
+| Pad | Colour | Brass, Pad, Strings, Choir | Brass |
 | Bells | Level | 0–100 | 65 |
 | Bells | Density | 0–100 (0 to 5 notes a loop) | 40 |
 | Bells | Tone | 0–100 | 50 |

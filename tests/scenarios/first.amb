@@ -19,19 +19,25 @@ shot pad.png
 tap ARP
 wait 100
 shot bells.png
+tap ARP
+wait 100
+shot lead2.png
 tap LFO
 wait 100
 shot bass.png
-tap SEQ
+tap FX
 wait 100
 shot pulse.png
 tap FX
 wait 100
 shot space.png
+tap SEQ
+wait 100
+shot key.png
 tap GLO
 wait 100
 shot setup.png
 # SELECT steps through the pages, from the last back to the first
-turn SELECT -6 100
+turn SELECT -8 100
 expect view 0
 tap HOME
