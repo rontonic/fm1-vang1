@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "amb",
   "name": "VANG-1",
-  "author": "rontonic (VANG-1), Charles Vestal (AMB-1)",
+  "author": "Ronny Selnes (VANG-1), Charles Vestal (AMB-1)",
   "license": "MPL-2.0",
   "tagline": "Generative ambience of Blade Runner, a replicant of AMB-1",
   "description": "VANG-1: generative ambience of Blade Runner - a replicant of Amb-1, for the M-VAVE FM-1, inspired by Vangelis. It plays itself: brass pads, a lead and electric-piano loops, a bass pedal, rain, city sounds and distant drums, through a tape echo and a plate reverb. Built on AMB-1 by Charles Vestal.",
