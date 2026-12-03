@@ -2,6 +2,8 @@
 
 *Generative ambience of Blade Runner, a replicant of AMB-1.*
 
+**[Try it in your browser](https://rontonic.github.io/fm1-vang1/)**
+
 fm1-vang1 is a fork of **[AMB-1](https://github.com/charlesvestal/fm1-amb) by Charles Vestal**, a
 generative ambient machine for the M-VAVE FM-1. The instrument, its structure and the platform it
 runs on are his work and that of the projects it builds on (see [Credits](#credits)). fm1-vang1 changes
@@ -21,9 +23,10 @@ transcribed from any score.
 
 ## Try it
 
-Download [docs/fm1-vang1/fm1-vang1-simulator.html](docs/fm1-vang1/fm1-vang1-simulator.html) and open it in a
-browser. It is a single file and needs no server. A user guide in Norwegian is in
-[docs/fm1-vang1/fm1-vang1-veiledning.html](docs/fm1-vang1/fm1-vang1-veiledning.html) (download and open it too).
+- **[Try the simulator in your browser](https://rontonic.github.io/fm1-vang1/fm1-vang1/fm1-vang1-simulator.html)** (no FM-1 needed)
+- **[User guide](https://rontonic.github.io/fm1-vang1/fm1-vang1/fm1-vang1-veiledning.html)** (in Norwegian)
+
+Both are also single HTML files in [docs/fm1-vang1](docs/fm1-vang1) that you can download and open without a server.
 
 ## Install
 
