@@ -6,7 +6,7 @@
 
 **What does a small synthesizer dream of?** fm1-vang1 is a generative ambient synth for the
 M-VAVE FM-1: a replicant of AMB-1, brought to life with memories of a future city in the rain.
-Inspired by the film music of Vangelis, it makes its own soundscapes in real time, never quite the
+Inspired by Vangelis' score for Blade Runner, it makes its own soundscapes in real time, never quite the
 same. Shape the dream with the knobs, or play your way into it.
 
 fm1-vang1 is a fork of **[AMB-1](https://github.com/charlesvestal/fm1-amb) by Charles Vestal**, a
