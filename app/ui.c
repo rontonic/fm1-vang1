@@ -1151,10 +1151,10 @@ static void leds(void)
         for (i = 0; i < NKEYS; i++)
             if (lit >> ((5u + i) % 12u) & 1u)
                 k |= 1u << i;
-    if (proj.leds && !proj.quiet_next && !ui.scale && en_next_mask)   /* the coming chord's new tones blink */
-        for (i = 0; i < NKEYS; i++)
+    if (proj.leds && !proj.quiet_next && !ui.scale && en_next_on)   /* the coming chord's new tones blink: a lit */
+        for (i = 0; i < NKEYS; i++)                                 /* key goes dark in a flash, a dark one lights */
             if (en_next_mask >> ((5u + i) % 12u) & 1u)
-                k = en_next_on ? k | 1u << i : k & ~(1u << i);
+                k ^= 1u << i;
     if (proj.leds)
         k ^= ui.played;                          /* a played key shows its press */
     plat_glow(proj.leds == 1);

@@ -1191,6 +1191,7 @@ static void next_forget(void)                   /* the chord or the scale moved:
     next_deg = -1;
     next_known = next_bar = 0;
     en_next_mask = 0;
+    en_next_on = 0;
 }
 
 static void pad_retarget(void)                  /* the chord's tones to the four voices */
@@ -2100,7 +2101,13 @@ static void weather_bar(void)                   /* a bar: perhaps a stroke, perh
 /* the grid: one call a sixteenth (MIDI clock: 6 ticks) */
 static uint32_t sixteenth;
 static float bar_clock;                         /* samples played since this bar began */
-static uint8_t next_fast = 12;                  /* the step of the bar from which the preview hurries */
+static uint8_t next_from = 4, next_fast = 12;   /* the steps of the bar where the preview begins, and hurries */
+
+static int eighths(float secs, float bar, int hi)   /* about secs, as sixteenths in whole eighths, 4..hi */
+{
+    int n = 2 * (int)(8.0f * secs * EN_SR / bar + 0.5f);
+    return n < 4 ? 4 : n > hi ? hi : n;
+}
 static void tick(void)
 {
     int l;
@@ -2125,10 +2132,8 @@ static void tick(void)
     if ((sixteenth & 15u) == 0u) {              /* will the chord move on the next bar? */
         float bar = bar_clock > 0.0f ? bar_clock : 16.0f * step_len;   /* as measured: a MIDI clock's too */
         next_bar = drift_left <= bar;
-        {   /* about the last second, in whole eighths */
-            int n = 2 * (int)(8.0f * EN_SR / bar + 0.5f);
-            next_fast = (uint8_t)(16 - (n < 2 ? 2 : n > 14 ? 14 : n));
-        }
+        next_from = (uint8_t)(16 - eighths(2.5f, bar, 16));     /* not sooner: the new chord swells in slowly */
+        next_fast = (uint8_t)(16 - eighths(1.0f, bar, 14));
         bar_clock = 0.0f;
     }
     sixteenth++;
@@ -2676,6 +2681,7 @@ static void play_stop(void)
         lead_off();
     en_playing = 0;
     en_next_mask = 0;
+    en_next_on = 0;
     pad_gate = 0.0f;
     if (!en_ext)
         midi(0xFC, 0, 0);
@@ -4223,18 +4229,19 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
     rev_in_gain += ((en_frozen ? 0.0f : 1.0f) - rev_in_gain) * 0.01f;
     if (en_playing)
         bar_clock += (float)n;
-    if (en_playing && !en_frozen && (change_pending || next_bar)) {
+    if (en_playing && !en_frozen && (change_pending || next_bar) && ((sixteenth - 1u) & 15u) >= next_from) {
         if (!next_known) {
             next_new = next_tones();
             next_known = 1;
         }
         en_next_mask = next_new;
-        {   /* an eighth on, an eighth off; in the last second twice as fast */
+        {   /* flashes an eighth long, twice as fast in the last second; counted from the end, to finish at rest */
             uint32_t s = (sixteenth - 1u) & 15u;
-            en_next_on = !(s & (s >= next_fast ? 1u : 2u));
+            en_next_on = s >= next_fast ? (uint8_t)((15u - s) & 1u) : (uint8_t)((next_fast - 1u - s) >> 1 & 1u);
         }
     } else {
         en_next_mask = 0;
+        en_next_on = 0;
     }
     if (en_playing && !en_frozen && !change_pending) {
         drift_left -= (float)n;

@@ -114,12 +114,12 @@ details summary { cursor: pointer; margin: 6px 0 4px; }
     <fieldset id="play-box"><legend>Play the lead</legend>
       <div class="bar">
         <label for="snap">Notes</label> <select id="snap"><option value="0">Scale</option><option value="1">Free</option></select>
-        <label for="preview">Preview</label> <select id="preview" title="In the last bar before a chord change, the keys that are new in the coming chord blink"><option value="1">On</option><option value="0">Off</option></select>
+        <label for="preview">Preview</label> <select id="preview" title="Just before a chord change, the keys that are new in the coming chord blink"><option value="1">On</option><option value="0">Off</option></select>
         <button id="fall" type="button" title="Hold a note, then press: it slides an octave down (computer key C)">Ribbon fall</button>
         <span id="keyState"></span>
       </div>
       <div id="piano" role="group" aria-label="Keyboard, F3 to G5"></div>
-      <p id="keyHelp" style="font-size:13px;margin:6px 0 0">The &ldquo;right&rdquo; notes of the scale light up, so you cannot play anything &ldquo;wrong&rdquo;: a key that does not belong in the scale plays the nearest note that does (choose Free under Notes for all twelve). In the last bar before a chord change, the keys that are new in the coming chord blink. Click or touch the keys, or use the computer keyboard: A S D F G H J K L are white keys from middle C, W E T Y U O P the black ones. Z and X: octave. C: ribbon fall. <strong>You MUST try this:</strong> hold a note, and press C while you hold it.</p>
+      <p id="keyHelp" style="font-size:13px;margin:6px 0 0">The &ldquo;right&rdquo; notes of the scale light up, so you cannot play anything &ldquo;wrong&rdquo;: a key that does not belong in the scale plays the nearest note that does (choose Free under Notes for all twelve). Just before a chord change, the keys that are new in the coming chord blink. Click or touch the keys, or use the computer keyboard: A S D F G H J K L are white keys from middle C, W E T Y U O P the black ones. Z and X: octave. C: ribbon fall. <strong>You MUST try this:</strong> hold a note, and press C while you hold it.</p>
     </fieldset>
   </div>
   <div id="right"></div>
@@ -664,7 +664,7 @@ function paintKeys() {
   painted = sig;
   for (const [n, el] of keyEls) {
     const coming = (next >> (n % 12)) & 1;
-    el.classList.toggle("out", coming ? !on : !((mask >> (n % 12)) & 1));
+    el.classList.toggle("out", !(coming && on) && !((mask >> (n % 12)) & 1));
     el.classList.toggle("next", !!(coming && on));
     el.classList.toggle("snd", snd > 0 && n === snd - 12 * oct);
   }

@@ -413,7 +413,7 @@ int main(void)
         en_play(1);
     }
 
-    /* the preview: in the last bar before a change, the tones the coming chord has and this one has not */
+    /* the preview: just before a change, the tones the coming chord has and this one has not */
     {
         static const int WHICH[5] = {0, 1, 3, 4, 6};     /* a written form, three generated, the hymn */
         int w, shown = 0, wrong = 0, early = 0, late = 0, silent = 0, quick = 0, pace = 0;
@@ -449,8 +449,8 @@ int main(void)
                         wrong += (mask & ~en_key_mask) != 0;     /* they sound as pressed now */
                         if (WHICH[w] != 0 && WHICH[w] != 6)      /* generated: exactly the pad's new tones */
                             wrong += (now & ~was) != mask;
-                        early += bars > 17u;
-                        late += bars < 15u;
+                        early += (float)bars * 15.0f / (float)par[P_TEMPO] > 3.0f;     /* s: about 2.5 */
+                        late += (float)bars * 15.0f / (float)par[P_TEMPO] < 1.9f;
                     } else {
                         silent++;
                     }
