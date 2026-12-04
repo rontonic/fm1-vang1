@@ -324,6 +324,7 @@ volatile uint16_t en_key_mask;
 /* -------------------------------------------------------------- state --- */
 volatile uint8_t en_playing, en_frozen, en_ext;
 volatile uint8_t en_chord[EN_NPAD], en_chord_root, en_chord_n;
+volatile uint16_t en_form;
 volatile float en_drift, en_pad_level, en_bass_level;
 volatile uint8_t en_loop_pos[EN_NLOOP];
 volatile int8_t en_loop_note[EN_NLOOP][EN_LOOP_MAX];
@@ -818,24 +819,31 @@ static int hymn_on(void)
 }
 static float hymn_open(void) { return (float)HYMN[hstate].open100 * 0.01f; }
 
-static void chord_label(int on)
+/* chord i of the form, named in key root, into b (16 chars) */
+const char *en_form_name(int i, int root, char *b)
 {
-    char *b = fixed_name[fixed_i ^ 1];
     int k = 0;
-    if (on) {
-        const char *s = EN_NOTE_NAME[(par[P_ROOT] + HYMN[hstate].root) % 12];
+    if (i >= 0 && i < H_N) {
+        const char *s = EN_NOTE_NAME[(root + HYMN[i].root) % 12];
         while (*s)
             b[k++] = *s++;
-        for (s = HYMN[hstate].qual; *s;)
+        for (s = HYMN[i].qual; *s;)
             b[k++] = *s++;
-        if (HYMN[hstate].bass != HYMN[hstate].root) {
+        if (HYMN[i].bass != HYMN[i].root) {
             b[k++] = '/';
-            for (s = EN_NOTE_NAME[(par[P_ROOT] + HYMN[hstate].bass) % 12]; *s;)
+            for (s = EN_NOTE_NAME[(root + HYMN[i].bass) % 12]; *s;)
                 b[k++] = *s++;
         }
     }
     b[k] = 0;
+    return b;
+}
+
+static void chord_label(int on)
+{
+    en_form_name(on ? hstate : -1, par[P_ROOT], fixed_name[fixed_i ^ 1]);
     fixed_i ^= 1;
+    en_form = (uint16_t)(on ? (hstate + 1) * 16 + par[P_ROOT] : 0);
 }
 
 static void scale_set(void)

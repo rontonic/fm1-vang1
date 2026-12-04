@@ -331,7 +331,7 @@ function tell(news) {                                       // what a button did
 }
 function watch() {
   if (!state || !ready) return;
-  const name = cstr(W.app_chord_name(state[2], state[4], state[5], state[6], state[7]));
+  const name = cstr(W.app_chord_name(state[2], state[4], state[5], state[6], state[7], state[state.length - 1]));
   const words = sayChord(name);
   if (words === heard.chord) return;
   heard.chord = words;
@@ -590,7 +590,7 @@ function draw() {
   if (st) {
     g.fillStyle = C.ink;
     g.font = `300 ${Math.round(R * 0.13)}px ${FONT}`;
-    g.fillText(cstr(W.app_chord_name(st[2], st[4], st[5], st[6], st[7])), cx, cy);
+    g.fillText(cstr(W.app_chord_name(st[2], st[4], st[5], st[6], st[7], st[st.length - 1])), cx, cy);
   }
   // below: the ambience: the city and machine, the drops
   const by = w + (h - w) * 0.45, pr = Math.min(R * 0.1, (h - w) * 0.36);
