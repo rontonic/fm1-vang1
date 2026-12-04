@@ -31,7 +31,7 @@ any score.
 ## Try it
 
 - **[Try the simulator in your browser](https://rontonic.github.io/fm1-vang1/fm1-vang1/fm1-vang1-simulator.html)** (no FM-1 needed)
-- **[User guide](https://rontonic.github.io/fm1-vang1/fm1-vang1/fm1-vang1-veiledning.html)** (in Norwegian)
+- **[User guide](https://rontonic.github.io/fm1-vang1/fm1-vang1/fm1-vang1-guide.html)**
 
 Both are also single HTML files in [docs/fm1-vang1](docs/fm1-vang1) that you can download and open without a server.
 
