@@ -416,12 +416,12 @@ int main(void)
     /* the preview: in the last bar before a change, the tones the coming chord has and this one has not */
     {
         static const int WHICH[5] = {0, 1, 3, 4, 6};     /* a written form, three generated, the hymn */
-        int w, shown = 0, wrong = 0, early = 0, late = 0, silent = 0;
+        int w, shown = 0, wrong = 0, early = 0, late = 0, silent = 0, quick = 0, pace = 0;
         for (w = 0; w < 5; w++) {
             int16_t par[P_NPARAMS];
             uint16_t pool, mask = 0, was = 0;
-            uint32_t from = 0;
-            int p, j, changes = 0, step, root;
+            uint32_t from = 0, flip = 0;
+            int p, j, changes = 0, step, root, lit = -1;
             char label[32];
             en_play(0);
             run(20.0f);
@@ -469,12 +469,26 @@ int main(void)
                 } else if (en_next_mask) {
                     wrong += en_next_mask != mask;               /* the same tones all the bar */
                 }
+                if (!en_next_mask) {
+                    lit = -1;
+                    flip = 0;
+                } else if (lit != en_next_on) {                  /* the blink: how long since it last turned */
+                    float left = (float)(16u - ((en_bars - 1u) & 15u)) * 15.0f / (float)par[P_TEMPO];   /* s */
+                    if (flip && en_bars - flip == 1u)
+                        quick++, pace += left > 1.3f;            /* quick only near the end */
+                    else if (flip)
+                        pace += left < 0.7f;                     /* and never slow at the very end */
+                    flip = lit < 0 ? 0 : en_bars;
+                    lit = en_next_on;
+                }
             }
             CHECK(changes == 5, "preview: piece %d moved %d times", WHICH[w], changes);
         }
         printf("  preview: shown before %d changes, nothing new before %d\n", shown, silent);
         CHECK(shown >= 15, "preview shown before only %d changes", shown);
         CHECK(!wrong, "preview: %d wrong", wrong);
+        CHECK(quick >= 2 * shown && !pace, "preview pace: %d quick turns, %d out of place", quick, pace);
+        printf("  preview: %d quick turns in the last second of %d warnings\n", quick, shown);
         CHECK(!early && !late, "preview: %d too early, %d too late", early, late);
         {   /* EDIT: at once; frozen: nothing */
             int k;

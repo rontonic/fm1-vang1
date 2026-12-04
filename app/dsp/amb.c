@@ -2100,6 +2100,7 @@ static void weather_bar(void)                   /* a bar: perhaps a stroke, perh
 /* the grid: one call a sixteenth (MIDI clock: 6 ticks) */
 static uint32_t sixteenth;
 static float bar_clock;                         /* samples played since this bar began */
+static uint8_t next_fast = 12;                  /* the step of the bar from which the preview hurries */
 static void tick(void)
 {
     int l;
@@ -2124,6 +2125,10 @@ static void tick(void)
     if ((sixteenth & 15u) == 0u) {              /* will the chord move on the next bar? */
         float bar = bar_clock > 0.0f ? bar_clock : 16.0f * step_len;   /* as measured: a MIDI clock's too */
         next_bar = drift_left <= bar;
+        {   /* about the last second, in whole eighths */
+            int n = 2 * (int)(8.0f * EN_SR / bar + 0.5f);
+            next_fast = (uint8_t)(16 - (n < 2 ? 2 : n > 14 ? 14 : n));
+        }
         bar_clock = 0.0f;
     }
     sixteenth++;
@@ -4224,7 +4229,10 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
             next_known = 1;
         }
         en_next_mask = next_new;
-        en_next_on = !((sixteenth - 1u) & 2u);  /* an eighth on, an eighth off */
+        {   /* an eighth on, an eighth off; in the last second twice as fast */
+            uint32_t s = (sixteenth - 1u) & 15u;
+            en_next_on = !(s & (s >= next_fast ? 1u : 2u));
+        }
     } else {
         en_next_mask = 0;
     }
