@@ -28,14 +28,14 @@ run(30);
 check(!bad && peak > 0.05 && peak < 1, `a piece plays (peak ${peak.toFixed(3)})`);
 const st = new Float32Array(ex.memory.buffer, ex.app_state(), ex.app_state_len());
 check(st[0] === 1 && st[16] > 100, "the state: playing, the grid running");
-for (let p = 0; p < ex.app_nparams(); p++) ex.app_set(p, ex.app_piece_par(2, p));   /* Voices */
+for (let p = 0; p < ex.app_nparams(); p++) ex.app_set(p, ex.app_piece_par(2, p));   /* Neon */
 ex.app_pool(ex.app_piece_pool(2));
 ex.app_regrow();
 peak = 0;
 run(20);
 check(!bad && peak > 0.02 && peak < 1, `another piece plays (peak ${peak.toFixed(3)})`);
-for (let p = 0; p < ex.app_nparams(); p++) ex.app_set(p, ex.app_piece_par(6, p));   /* Tears: the written form */
-ex.app_pool(ex.app_piece_pool(6));
+for (let p = 0; p < ex.app_nparams(); p++) ex.app_set(p, ex.app_piece_par(5, p));   /* Tears: the written form */
+ex.app_pool(ex.app_piece_pool(5));
 ex.app_regrow();
 run(1);
 const sf = new Float32Array(ex.memory.buffer, ex.app_state(), ex.app_state_len());
