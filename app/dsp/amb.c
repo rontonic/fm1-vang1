@@ -49,7 +49,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Bass oct", -1, 1, 0},   {"Glide", 0, 100, 20},    {"Fifth", 0, 100, 35},
     {"City", 0, 100, 5},      {"Rain", 0, 100, 20},
     {"Machine", 0, 100, 10},  {"Voice", 0, 2, 0},     {"Keys", 0, 3, 0},
-    {"Style", 0, 1, 0},
+    {"Style", 0, 1, 0},        {"Celesta", 0, 100, 50},
 };
 const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PARAMS[i] : &PARAMS[0]; }
 
@@ -61,14 +61,14 @@ static const struct {
     const char *name;
     int8_t v[P_NPARAMS];
 } PIECES[EN_NPIECES] = {
-    {"Los Angeles", {60, 65, 45, 25, 40, 35, 12, 0, 45, 3, 65, 80, 40, 50, 35, 50, 0, 1, 72, 2, 1, 0, 0, 0, 0, 35, 5, 20, 10, 1, 1, 0}},
-    {"Off-World",   {40, 80, 15, 35, 30, 25, 30, 0, 65, 4, 80, 92, 22, 70, 8, 35, 0, 1, 60, 0, 5, -1, 1, 0, 0, 0, 15, 0, 0, 0, 0, 0}},
-    {"Pyramid",     {65, 0, 45, 25, 20, 20, 15, 0, 25, 5, 80, 90, 70, 45, 25, 55, 0, 1, 56, 5, 3, 0, 2, -1, 0, 25, 0, 0, 0, 0, 0, 0}},
-    {"Neon",        {52, 55, 55, 35, 35, 40, 30, 0, 30, 0, 60, 75, 68, 30, 30, 55, 0, 1, 96, 9, 1, 0, 5, 0, 0, 45, 20, 40, 0, 0, 2, 0}},
-    {"Implants",    {45, 30, 55, 35, 20, 5, 8, 0, 40, 3, 70, 85, 35, 65, 30, 70, 0, 1, 64, 7, 5, 0, 3, 0, 0, 45, 75, 30, 55, 0, 0, 0}},
-    {"Replicant",   {60, 45, 52, 30, 20, 30, 35, 0, 70, 4, 75, 97, 12, 85, 12, 85, 0, 1, 50, 4, 2, -1, 3, -1, 0, 15, 0, 0, 0, 0, 0, 0}},
-    {"Tears",       {55, 72, 40, 25, 22, 15, 0, 0, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 4, 0, 25, 0, 0, 40, 0, 2, 3, 1}},
-    {"Orion",       {55, 55, 60, 45, 35, 60, 15, 0, 45, 3, 70, 88, 38, 60, 30, 95, 0, 1, 52, 1, 2, 0, 0, -1, 0, 55, 10, 35, 25, 0, 0, 0}},
+    {"Los Angeles", {60, 65, 45, 25, 40, 35, 12, 0, 45, 3, 65, 80, 40, 50, 35, 50, 0, 1, 72, 2, 1, 0, 0, 0, 0, 35, 5, 20, 10, 1, 1, 0, 50}},
+    {"Off-World",   {40, 80, 15, 35, 30, 25, 30, 0, 65, 4, 80, 92, 22, 70, 8, 35, 0, 1, 60, 0, 5, -1, 1, 0, 0, 0, 15, 0, 0, 0, 0, 0, 50}},
+    {"Pyramid",     {65, 0, 45, 25, 20, 20, 15, 0, 25, 5, 80, 90, 70, 45, 25, 55, 0, 1, 56, 5, 3, 0, 2, -1, 0, 25, 0, 0, 0, 0, 0, 0, 50}},
+    {"Neon",        {52, 55, 55, 35, 35, 40, 30, 0, 30, 0, 60, 75, 68, 30, 30, 55, 0, 1, 96, 9, 1, 0, 5, 0, 0, 45, 20, 40, 0, 0, 2, 0, 50}},
+    {"Implants",    {45, 30, 55, 35, 20, 5, 8, 0, 40, 3, 70, 85, 35, 65, 30, 70, 0, 1, 64, 7, 5, 0, 3, 0, 0, 45, 75, 30, 55, 0, 0, 0, 50}},
+    {"Replicant",   {60, 45, 52, 30, 20, 30, 35, 0, 70, 4, 75, 97, 12, 85, 12, 85, 0, 1, 50, 4, 2, -1, 3, -1, 0, 15, 0, 0, 0, 0, 0, 0, 50}},
+    {"Tears",       {55, 72, 40, 25, 22, 15, 0, 0, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 4, 0, 25, 0, 0, 40, 0, 2, 3, 1, 50}},
+    {"Orion",       {55, 55, 60, 45, 35, 60, 15, 0, 45, 3, 70, 88, 38, 60, 30, 95, 0, 1, 52, 1, 2, 0, 0, -1, 0, 55, 10, 35, 25, 0, 0, 0, 50}},
 };
 
 const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }
@@ -738,6 +738,8 @@ typedef struct {
 } bell_t;
 static bell_t bell[NBELL];
 static float bell_vol, btone;
+static float cel_vol = 1.0f;
+#define CEL_REF 0.52f                           /* the celesta at 50: as loud as under Tears' lead level */
 static int8_t loop_note[EN_NLOOP][EN_LOOP_MAX];
 static uint8_t loop_vel[EN_NLOOP][EN_LOOP_MAX], loop_pos[EN_NLOOP];
 static const uint8_t LOOP_BASE[EN_NLOOP] = {64, 55, 67, 60};     /* each loop's register */
@@ -1765,7 +1767,7 @@ static void celesta_step(uint32_t k)
 {
     float dens = (float)par[P_DENSITY] * 0.01f, u;
     int try_, n = 0;
-    if (par[P_KEYS] != KEYS_CELESTA || !en_playing || !nsteps || !par[P_BELLS] || !par[P_DENSITY])
+    if (par[P_KEYS] != KEYS_CELESTA || !en_playing || !nsteps || !par[P_CELVOL] || !par[P_DENSITY])
         return;
     cel_wait -= (float)k * (1.0f / EN_SR);
     if (cel_wait > 0.0f)
@@ -2159,6 +2161,7 @@ static void apply(int p, int v)
     switch (p) {
     case P_PAD: pad_vol = (float)(v * v) * 0.0001f; break;
     case P_BELLS: bell_vol = (float)(v * v) * 0.0001f; break;
+    case P_CELVOL: cel_vol = (float)(v * v) * 0.0004f; break;     /* 50: 1, 100: 4 (+12 dB) */
     case P_BASS: bass_vol = (float)(v * v) * 0.0001f; break;
     case P_PULSE: pulse_vol = (float)(v * v) * 0.0001f; break;
     case P_BASSOCT:
@@ -2907,7 +2910,7 @@ static void render_bells(uint32_t n)
             j = (uint32_t)v->wait;
             v->wait = 0;
         }
-        EN_CALL(bell_run)(v, j, n, g);
+        EN_CALL(bell_run)(v, j, n, v->mrate > 0.0f ? CEL_REF * cel_vol * 0.44f : g);     /* (a celesta) */
         if (v->amp < 0.0008f) {
             v->on = 0;
             midi(0x81, v->note, 0);

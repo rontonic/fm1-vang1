@@ -112,17 +112,64 @@ static void from_v3(const project_v3_t *o)
         proj.par[p] = p < V3_NPARAMS && p != P_HITS ? o->par[p] : r.par[p];
 }
 
+/* format 10: the settings up to the style. Carried over whole; the celesta's level from the recipe, and a
+ * Neon still on its old strings takes its new pad */
+#define V10_NPARAMS (P_STYLE + 1)
+typedef struct {
+    int16_t par[V10_NPARAMS];
+    uint16_t pool;
+} slot_v10_t;
+typedef struct {
+    uint32_t magic, format;
+    int16_t par[V10_NPARAMS];
+    uint16_t pool;
+    uint8_t leds, piece, keysfree, rsv0;
+    slot_v10_t slot[NPIECES];
+    uint8_t rsv[16];
+} project_v10_t;
+
+#define NEON_PIECE 3
+static void carry(int16_t *to, const int16_t *from, int piece)
+{
+    slot_t r;
+    int p;
+    recipe(piece, &r);
+    for (p = 0; p < P_NPARAMS; p++)
+        to[p] = p < V10_NPARAMS ? from[p] : r.par[p];
+    if (piece == NEON_PIECE && to[P_PADTONE] == 2)
+        to[P_PADTONE] = r.par[P_PADTONE];
+}
+
+static void from_v10(const project_v10_t *o)
+{
+    int i;
+    proj.magic = PROJ_MAGIC;
+    proj.format = PROJ_FORMAT;
+    proj.pool = o->pool;
+    proj.leds = o->leds;
+    proj.keysfree = o->keysfree;
+    proj.piece = o->piece < NPIECES ? o->piece : 0;
+    for (i = 0; i < NPIECES; i++) {
+        carry(proj.slot[i].par, o->slot[i].par, i);
+        proj.slot[i].pool = o->slot[i].pool;
+    }
+    carry(proj.par, o->par, proj.piece);
+}
+
 int project_load(void)
 {
     static union {
         project_t now;
         project_v3_t v3;
+        project_v10_t v10;
     } buf;
     int n;
     memset(&buf, 0, sizeof buf);
     n = plat_store_load(OBJ_PROJ, &buf, sizeof buf);
     if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 3u)
         from_v3(&buf.v3);
+    else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 10u)
+        from_v10(&buf.v10);
     else
         proj = buf.now;
     if (n >= 8 && project_valid())

@@ -18,3 +18,16 @@ reboot
 wait 300
 expect par0 33
 expect par26 75
+
+# format 10 (before the celesta's level): the settings are kept, the new level comes from the recipe,
+# and Neon moves from its old strings to its new pad
+storev10 21
+reboot
+wait 300
+expect par0 21
+expect par32 50
+turn PRESET -1
+wait 100
+expect piece 3
+expect par0 21
+expect par22 5

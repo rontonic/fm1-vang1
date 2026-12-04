@@ -20,7 +20,7 @@
 enum { OBJ_PROJ, OBJ_PANEL, OBJ_NOBJ };
 #define APP_STORE_MAP {0xFC000u, 0xDC000u}
 #define PROJ_MAGIC 0x314F4E45u           /* "ENO1" */
-#define PROJ_FORMAT 10u                  /* 10: rain on Tears. 9: Implants. 8: new recipes for Tears and Orion. 7: the keys and the style; new piece names. 6: the lead's voice (3 is carried over; others give the
+#define PROJ_FORMAT 11u                  /* 11: the celesta's level (10 is carried over). 10: rain on Tears. 9: Implants. 8: new recipes for Tears and Orion. 7: the keys and the style; new piece names. 6: the lead's voice (3 is carried over; others give the
                                           * recipes) */
 #define NPIECES EN_NPIECES
 

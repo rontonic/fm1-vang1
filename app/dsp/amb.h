@@ -61,6 +61,7 @@ enum {
     P_LEADVOICE,                                      /* the lead's voice, kept with the piece: Synth, Sax, Ribbon */
     P_KEYS,                                           /* the keys: Crisp, Soft (lower and rounder), Glass (no strike) */
     P_STYLE,                                          /* how the piece moves: Free, or Hymn (a pedal, open chords) */
+    P_CELVOL,                                         /* the celesta's own level, apart from the lead's */
     P_NPARAMS
 };
 typedef struct {

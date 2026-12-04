@@ -135,7 +135,7 @@ details summary { cursor: pointer; margin: 6px 0 4px; }
 // ------------------------------------------------------------------ the engine's names (amb.h)
 const P = { PAD: 0, BELLS: 1, BASS: 2, PULSE: 3, DENSITY: 4, EVOLVE: 5, DRIFT: 6, HITS: 7, ECHO: 8, ETIME: 9, REVERB: 10, SIZE: 11,
             BRIGHT: 12, SWELL: 13, BTONE: 14, MOTION: 15, TUNE: 16, MIDI: 17, TEMPO: 18, ROOT: 19, MODE: 20, BOCT: 21, PADTONE: 22,
-            BASSOCT: 23, GLIDE: 24, FIFTH: 25, SWING: 26, HATS: 27, MACHINE: 28, LEADVOICE: 29, KEYS: 30, STYLE: 31 };
+            BASSOCT: 23, GLIDE: 24, FIFTH: 25, SWING: 26, HATS: 27, MACHINE: 28, LEADVOICE: 29, KEYS: 30, STYLE: 31, CELVOL: 32 };
 const ST_KEY = 32 + 4 * 29;                     // amb_api.c: the player's note, the mask, the state
 const NLOOP = 4, LOOP_MAX = 29;
 const STORE = "vang-app-9";
@@ -143,7 +143,7 @@ const STORE = "vang-app-9";
 const GROUPS = [
   ["Movement", [[P.EVOLVE, "Evolve"], [P.MOTION, "Motion"], [P.DRIFT, "Drift"]]],
   ["Pad", [[P.PAD, "Level"], [P.SWELL, "Swell"], [P.BRIGHT, "Bright"]]],
-  ["Lead and keys", [[P.BELLS, "Level"], [P.DENSITY, "Density"], [P.BTONE, "Tone"]]],
+  ["Lead and keys", [[P.BELLS, "Level"], [P.DENSITY, "Density"], [P.BTONE, "Tone"], [P.CELVOL, "Celesta"]]],
   ["Bass", [[P.BASS, "Level"], [P.BASSOCT, "Octave"], [P.GLIDE, "Glide"], [P.FIFTH, "Fifth"]]],
   ["Ambience", [[P.PULSE, "Level"], [P.SWING, "City"], [P.MACHINE, "Machine"], [P.HATS, "Rain"]]],
   ["Space", [[P.ECHO, "Echo"], [P.ETIME, "Echo time"], [P.REVERB, "Reverb"], [P.SIZE, "Size"]]],
@@ -151,7 +151,7 @@ const GROUPS = [
 const TIP = { [P.DENSITY]: "how many notes and phrases", [P.EVOLVE]: "how often things change and rest", [P.DRIFT]: "how long a chord lasts",
               [P.HITS]: "how often a distant drum sounds", [P.ECHO]: "tape echo send", [P.ETIME]: "tape loop length", [P.REVERB]: "plate send",
               [P.SIZE]: "plate decay, echo feedback", [P.BRIGHT]: "pad filter", [P.SWELL]: "breath length",
-              [P.BTONE]: "round to metallic", [P.MOTION]: "how far it drifts and swells", [P.BASSOCT]: "the bass an octave down or up",
+              [P.BTONE]: "round to metallic", [P.CELVOL]: "the celesta alone (with Keys: Celesta)", [P.MOTION]: "how far it drifts and swells", [P.BASSOCT]: "the bass an octave down or up",
               [P.GLIDE]: "how slowly the bass slides to its note", [P.FIFTH]: "how often the bass leans on the fifth",
               [P.SWING]: "traffic, a passing train, craft, a far horn, glassy swells",
               [P.MACHINE]: "a machine that visits every few minutes", [P.HATS]: "rain and single drops" };
