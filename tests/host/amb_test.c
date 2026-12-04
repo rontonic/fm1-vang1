@@ -321,6 +321,20 @@ int main(void)
         en_regrow();
         en_play(1);
         run(0.5f);
+        {   /* Velvet: a tone shared by two chords stays sounding through the change (A and E into Dmaj9) */
+            int held = 0;
+            run(8.0f);
+            en_next();
+            while (!strcmp(en_chord_label(), "Dsus2"))
+                run(0.1f);
+            run(1.0f);
+            for (j = 0; j < 4; j++)
+                if ((en_chord[j] == 57 || en_chord[j] == 64) && en_pad_note[j] == en_chord[j] && en_pad_amp[j] > 0.2f)
+                    held++;
+            CHECK(held == 2, "Velvet holds the shared tones: %d of 2", held);
+            en_regrow();
+            run(0.5f);
+        }
         for (k = 0; k < 17; k++) {
             CHECK(!strcmp(en_chord_label(), FORM[k]), "hymn chord %d: %s, not %s", k, en_chord_label(), FORM[k]);
             if (k == 15)

@@ -45,7 +45,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Echo", 0, 100, 45},     {"Echo time", 0, 5, 3},   {"Reverb", 0, 100, 65},   {"Size", 0, 100, 80},
     {"Bright", 0, 100, 40},   {"Swell", 0, 100, 60},    {"Lead tone", 0, 100, 50}, {"Motion", 0, 100, 50},
     {"Tune", -50, 50, 0},     {"MIDI out", 0, 1, 1},    {"Tempo", 30, 120, 72},   {"Root", 0, 11, 2},
-    {"Mode", 0, EN_NMODES - 1, 1}, {"Lead oct", -2, 2, 0}, {"Pad tone", 0, 3, 0},
+    {"Mode", 0, EN_NMODES - 1, 1}, {"Lead oct", -2, 2, 0}, {"Pad tone", 0, 4, 0},
     {"Bass oct", -1, 1, 0},   {"Glide", 0, 100, 20},    {"Fifth", 0, 100, 35},
     {"City", 0, 100, 5},      {"Rain", 0, 100, 20},
     {"Machine", 0, 100, 10},  {"Voice", 0, 2, 0},     {"Keys", 0, 2, 0},
@@ -67,7 +67,7 @@ static const struct {
     {"Neon",        {52, 55, 55, 35, 35, 40, 30, 0, 30, 0, 60, 75, 68, 30, 30, 55, 0, 1, 96, 9, 1, 0, 2, 0, 0, 45, 20, 40, 0, 0, 2, 0}},
     {"Implants",    {45, 30, 55, 35, 20, 5, 8, 0, 40, 3, 70, 85, 35, 65, 30, 70, 0, 1, 64, 7, 5, 0, 3, 0, 0, 45, 75, 30, 55, 0, 0, 0}},
     {"Replicant",   {60, 45, 52, 30, 20, 30, 35, 0, 70, 4, 75, 97, 12, 85, 12, 85, 0, 1, 50, 4, 2, -1, 3, -1, 0, 15, 0, 0, 0, 0, 0, 0}},
-    {"Tears",       {55, 72, 40, 25, 22, 15, 0, 0, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 0, 0, 25, 0, 0, 40, 0, 2, 1, 1}},
+    {"Tears",       {55, 72, 40, 25, 22, 15, 0, 0, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 4, 0, 25, 0, 0, 40, 0, 2, 1, 1}},
     {"Orion",       {55, 55, 60, 45, 35, 60, 15, 0, 45, 3, 70, 88, 38, 60, 30, 95, 0, 1, 52, 1, 2, 0, 0, -1, 0, 55, 10, 35, 25, 0, 0, 0}},
 };
 
@@ -113,7 +113,7 @@ void en_param_text(int i, int v, char *b)
     else if (i == P_MIDI)
         s = ONOFF[v ? 1 : 0];
     else if (i == P_PADTONE)
-        s = v == 3 ? "Choir" : v == 2 ? "Strings" : v ? "Pad" : "Brass";
+        s = v == 4 ? "Velvet" : v == 3 ? "Choir" : v == 2 ? "Strings" : v ? "Pad" : "Brass";
     else if (i == P_LEADVOICE)
         s = v == 2 ? "Ribbon" : v ? "Sax" : "Synth";
     else if (i == P_KEYS)
@@ -423,9 +423,21 @@ typedef struct {
     float vib, pan;
     float hf;                                   /* a handoff's fade: 1 normal */
     uint8_t midi_note, hand;                    /* hand: 1 fading out of the old key, 2 into the new */
-    uint8_t voices;                             /* this breath's colour: 0 Brass, 1 Pad, 2 Strings, 3 Choir */
+    float pk;                                   /* the hymn: the breath's strength, eased from one to the next */
+    float on, ix, sub, fade;                    /* Velvet: seconds on this note; the FM index's envelope; the
+                                                 * share of the sine an octave down; a tail's fade, per second */
+    uint8_t voices;                             /* this breath's colour: 0 Brass, 1 Pad, 2 Strings, 3 Choir,
+                                                 * 4 Velvet */
 } pad_t;
-static pad_t pad[EN_NPAD];
+#define VELVET 4
+static uint32_t noise = 22222u;
+static inline float white(void)
+{
+    noise = noise * 1664525u + 1013904223u;
+    return (float)(int32_t)noise * (1.0f / 2147483648.0f);
+}
+static float vel_air, vel_hp[4], vel_nz[4], vel_c[4];     /* Velvet's bus: below */
+static pad_t pad[EN_NPAD], tail[EN_NPAD];       /* tail: Velvet's notes on their way out, under the new ones */
 static float pad_gate, pad_gain, pad_vol, bright, swell;
 static const float PAD_PAN[EN_NPAD] = {-0.55f, -0.18f, 0.18f, 0.55f};
 static const float BREATH[EN_NPAD] = {1.0f, 1.21f, 1.43f, 1.67f};    /* unequal cycles, as 2/1's 12..20 s loops */
@@ -457,11 +469,19 @@ static void svf_coefs(float *c, float f, float k)
 static void midi(uint32_t st, uint32_t d1, uint32_t d2);
 static float hopen;                             /* the hymn's brass (below) */
 static int hymn_on(void);
+static int grinds(int n);
 static void pad_breathe(pad_t *v, int i)        /* a new breath: its length, its strength, its note */
 {
     float secs = (4.0f + 0.12f * swell) * BREATH[i] * (0.85f + 0.3f * frand());
     v->rate = 32.0f / (secs * EN_SR);
     v->peak = 0.6f + 0.4f * frand();
+    if (v->amp < 0.002f || v->hand)
+        v->pk = v->peak;
+    if (par[P_PADTONE] == VELVET && (v->voices != VELVET || v->midi_note != (uint8_t)v->target)) {
+        v->on = 0.0f;                           /* a new note: from dark and soft, in a new place */
+        v->ix = 0.1f;
+        v->pan = PAD_PAN[i] + 0.5f * (frand() - 0.5f);
+    }
     if (en_playing && v->midi_note)
         midi(0x80, v->midi_note, 0);
     v->note = v->target;
@@ -497,6 +517,25 @@ static void pad_leave(void)
     int i;
     for (i = 0; i < EN_NPAD; i++) {
         pad_t *v = &pad[i];
+        if (par[P_PADTONE] == VELVET && v->voices == VELVET && !v->hand && en_playing && v->amp > 0.002f) {
+            if ((float)v->midi_note == v->target) {         /* a shared tone stays; if it was sinking, */
+                if (v->t > 0.55f)                           /* it turns and swells again from there */
+                    v->t = v->t < 0.9f ? 0.4f * (1.0f - (v->t - 0.55f) * (1.0f / 0.35f)) : 0.0f;
+                continue;
+            }
+            if (tail[i].amp < 0.003f) {                     /* the old note leaves slowly, under the new; */
+                tail[i] = *v;                               /* quickly if it would grind on the new chord */
+                tail[i].hand = 3;
+                tail[i].rate = 0.0f;
+                tail[i].fade = grinds(v->midi_note) ? 1.0f / 1.5f : 1.0f / 4.5f;
+                v->amp = 0.0f;
+                v->hf = 1.0f;
+                v->t = 0.24f;
+                v->sub = 0.0f;
+                pad_breathe(v, i);
+                continue;
+            }
+        }
         if (v->hand)
             continue;
         if (v->amp > 0.002f) {
@@ -516,24 +555,69 @@ static void pad_leave(void)
 #define CHOIR_K1 0.20f
 #define CHOIR_K2 0.17f
 #define CHOIR_GAIN 1.9f
+/* Velvet: two FM pairs a voice, 8 cents apart and a little apart in stereo, in the manner of two layered
+ * patches on a CS-80. No filter: the index is the brightness, opening over a couple of seconds from a
+ * dark velvet to a warm brass and closing far more slowly than the note leaves */
+static void velvet_coefs(pad_t *v, float f, float n)
+{
+    float tgt, tau, idx, lowest = 1000.0f;
+    int k;
+    v->on += PAD_DT;
+    if (v->hand == 1 || v->hand == 3) {
+        tgt = 0.1f;
+        tau = 5.0f;
+    } else {
+        tgt = 1.0f;
+        tau = 0.85f;
+    }
+    v->ix += (tgt - v->ix) * (PAD_DT / tau);
+    if (v->hand != 3) {                         /* the sine an octave down: under the lowest voice only */
+        for (k = 0; k < EN_NPAD; k++)
+            lowest = fm_minf(lowest, pad[k].note);
+        v->sub += ((v->note <= lowest ? 1.0f : 0.0f) - v->sub) * (PAD_DT / 0.5f);
+    }
+    idx = 0.25f + v->ix * (0.85f + 0.15f * breath(v->t))
+          * (0.55f + 0.7f * bright * 0.01f + 0.4f * fm_maxf(hopen, 0.0f) + 0.12f * arcm);
+    idx *= fm_clampf(1.0f - (n - 69.0f) * 0.03f, 0.55f, 1.0f);     /* gentler up high */
+    v->c1[0] = idx * (1.0f / FM_TWO_PI);                           /* the 1 : 1 pair */
+    v->c1[1] = idx * (0.35f + 0.2f * v->ix) * (1.0f / FM_TWO_PI);  /* the 1 : 2 pair */
+    v->inc[0] = f * 0.9977f * (1.0f / EN_SR);
+    v->inc[1] = f * 1.0023f * (1.0f / EN_SR);
+}
+
+static float pad_level_of(const pad_t *v, int hy)  /* where the voice's loudness is heading */
+{
+    float u;
+    if (v->voices == VELVET) {                  /* in over about two seconds, then it stays, gently breathing */
+        u = fm_clampf(v->on / (1.0f + 0.016f * swell), 0.0f, 1.0f);
+        return u * u * (3.0f - 2.0f * u) * (0.68f + 0.32f * breath(v->t)) * v->pk;
+    }
+    if (hy)                                     /* the hymn: a breath never quite runs out */
+        return (0.4f + 0.6f * breath(v->t)) * v->pk;
+    return breath(v->t) * v->peak;
+}
+
 static void pad_coefs(pad_t *v, int i)          /* every 32 samples: the breath, pitch, the filter */
 {
     float f, n, vd, det, br, oct, cut;
     if (v->hand == 1) {                         /* out of the old key */
-        v->hf -= HAND_STEP * (hymn_on() ? 0.55f : 1.0f);
+        v->hf -= HAND_STEP * (hymn_on() ? 0.69f : 1.0f);
         if (v->hf <= 0.0f) {
             v->hf = 0.0f;
             v->hand = 2;
-            v->t = 0.15f;                       /* a breath already rising, on the new chord */
+            v->t = hymn_on() ? 0.24f : 0.15f;   /* a breath already rising, on the new chord */
             pad_breathe(v, i);
         }
     } else if (v->hand == 2) {                  /* into the new */
-        v->hf += HAND_STEP * (hymn_on() ? 0.35f : 0.6f);
+        v->hf += HAND_STEP * (hymn_on() ? 0.44f : 0.6f);
         if (v->hf >= 1.0f) {
             v->hf = 1.0f;
             v->hand = 0;
         }
     }
+    if (v->hand == 3)                           /* a tail */
+        v->hf = fm_maxf(v->hf - v->fade * PAD_DT, 0.0f);
+    v->pk += (v->peak - v->pk) * (PAD_DT / 0.8f);
     v->t += v->rate;
     if (v->t >= 1.0f) {
         v->t -= 1.0f;
@@ -569,6 +653,10 @@ static void pad_coefs(pad_t *v, int i)          /* every 32 samples: the breath,
     vd = fm_clampf((v->age - 1.8f) * 0.4f, 0.0f, 1.0f) * (0.06f + 0.08f * motion);
     n = v->note + v->drift + vd * sine(v->vib) + 0.05f * motion * mod[i].v;
     f = mtof(n);
+    if (v->voices == VELVET) {
+        velvet_coefs(v, f, n);
+        return;
+    }
     det = v->voices == 2 ? 0.0052f : v->voices ? 0.0046f : 0.0029f;     /* about +-9, +-8 or +-5 cents */
     if (hymn_on())
         det = 0.0017f;                          /* +-3 cents: a slow, calm beating */
@@ -748,7 +836,6 @@ static const struct {
 
 static float pulse_vol, city_amt, rain_amt, machine_amt;
 static float step_len, pulse_left;               /* a sixteenth, in samples; to the next MIDI clock pulse */
-static uint32_t noise = 22222u;
 static int boom_gap;                             /* bars before another stroke may come */
 
 /* ------------------------------------------------------------------ space --- */
@@ -968,6 +1055,28 @@ static void pad_retarget(void)                  /* the chord's tones to the four
         int base = 62 - ((62 - par[P_ROOT]) % 12 + 12) % 12;
         for (i = 0; i < EN_NPAD; i++)
             to[i] = base + HYMN[hstate].at[i];
+    }
+    if (par[P_PADTONE] == VELVET) {             /* a voice already on a tone of the new chord keeps it */
+        int out[EN_NPAD], used = 0, k;
+        for (i = 0; i < EN_NPAD; i++) {
+            out[i] = -1;
+            for (k = 0; k < EN_NPAD; k++)
+                if (!(used >> k & 1) && to[k] == from[i]) {
+                    out[i] = to[k];
+                    used |= 1 << k;
+                    break;
+                }
+        }
+        for (i = 0; i < EN_NPAD; i++)
+            if (out[i] < 0)
+                for (k = 0; k < EN_NPAD; k++)
+                    if (!(used >> k & 1)) {
+                        out[i] = to[k];
+                        used |= 1 << k;
+                        break;
+                    }
+        for (i = 0; i < EN_NPAD; i++)
+            to[i] = out[i];
     }
     for (i = 0; i < EN_NPAD; i++) {             /* each voice takes its note at its next breath */
         pad[i].target = (float)to[i];
@@ -2121,7 +2230,14 @@ void en_init(void)
         pad[i].midi_note = 0;
         pad[i].hf = 1.0f;
         pad[i].hand = 0;
+        pad[i].pk = pad[i].peak = 0.8f;
+        pad[i].on = pad[i].ix = pad[i].sub = pad[i].fade = 0.0f;
+        tail[i] = pad[i];
+        tail[i].hf = 0.0f;
+        vel_hp[i] = vel_nz[i] = 0.0f;
     }
+    vel_air = 0.0f;
+    svf_coefs(vel_c, 85.0f, 0.75f);
     arcm = 0.0f;
     pad_gain = 0.0f;
     colour = 1;
@@ -2284,9 +2400,14 @@ static float mixl[BLK], mixr[BLK], rsend[BLK], esend[BLK];
 static float padl[BLK], padr[BLK];
 static float plp[2];
 
+/* Velvet's bus: a resonant highpass low down (weight without mud) and a breath of air, very faint, that
+ * rises and falls with the chord */
+#define AIR_GAIN 0.007f
 EN_RAM static void pad_bus(uint32_t n)
 {
     const float c = 0.42f;                      /* one pole, about 3.8 kHz */
+    const float air = vel_air * AIR_GAIN;
+    const int vel = air > 1e-7f;
     uint32_t j;
     for (j = 0; j < n; j++) {
         float l, r;
@@ -2294,6 +2415,25 @@ EN_RAM static void pad_bus(uint32_t n)
         plp[1] += c * (padr[j] - plp[1]);
         l = plp[0];
         r = plp[1];
+        if (vel) {
+            float x[2], v1, v2, v3;
+            int h;
+            x[0] = l;
+            x[1] = r;
+            for (h = 0; h < 2; h++) {
+                float w = white();
+                v3 = x[h] - vel_hp[2 * h + 1];
+                v1 = vel_c[0] * vel_hp[2 * h] + vel_c[1] * v3;
+                v2 = vel_hp[2 * h + 1] + vel_c[1] * vel_hp[2 * h] + vel_c[2] * v3;
+                vel_hp[2 * h] = 2.0f * v1 - vel_hp[2 * h];
+                vel_hp[2 * h + 1] = 2.0f * v2 - vel_hp[2 * h + 1];
+                vel_nz[2 * h] += 0.17f * (w - vel_nz[2 * h]);               /* a band around 1 kHz */
+                vel_nz[2 * h + 1] += 0.07f * (vel_nz[2 * h] - vel_nz[2 * h + 1]);
+                x[h] += -vel_c[3] * v1 - v2 + air * (vel_nz[2 * h] - vel_nz[2 * h + 1]);
+            }
+            l = x[0];
+            r = x[1];
+        }
         mixl[j] += l * 0.8f;
         mixr[j] += r * 0.8f;
         rsend[j] += (l + r) * 0.6f;
@@ -2301,12 +2441,20 @@ EN_RAM static void pad_bus(uint32_t n)
     }
     plp[0] = fm_flush(plp[0]);
     plp[1] = fm_flush(plp[1]);
+    {
+        int h;
+        for (h = 0; h < 4; h++) {
+            vel_hp[h] = fm_flush(vel_hp[h]);
+            vel_nz[h] = fm_flush(vel_nz[h]);
+        }
+    }
 }
 
 /* one pad voice, up to 32 samples between two looks at its coefficients */
 typedef struct {
     float p0, p1, ps, amp, s0, s1, s2, s3, tgt;
     float gl, gr, sawk, sink, pw0, pw1, idt0, idt1;     /* idt: 1 / inc, so the edges need no divide */
+    float gl2, gr2;                                     /* Velvet: the second layer's place */
 } padrun_t;
 
 EN_INLINE float edge_saw(float t, float dt, float idt)  /* blep_saw, its step's inverse given */
@@ -2403,9 +2551,43 @@ EN_INLINE void pad_loop(const pad_t *v, padrun_t *r, uint32_t j, uint32_t end, c
     r->s3 = s3;
 }
 
+#define VELVET_GAIN 0.58f
+EN_INLINE void velvet_loop(const pad_t *v, padrun_t *r, uint32_t j, uint32_t end)
+{
+    float p0 = r->p0, p1 = r->p1, ps = r->ps, amp = r->amp;
+    const float tgt = r->tgt, gl = r->gl * VELVET_GAIN, gr = r->gr * VELVET_GAIN, gl2 = r->gl2 * VELVET_GAIN,
+                gr2 = r->gr2 * VELVET_GAIN, inc0 = v->inc[0], inc1 = v->inc[1], incs = 0.25f * (inc0 + inc1),
+                ia = v->c1[0], ib = v->c1[1], sk = 0.34f * v->sub;
+    for (; j < end; j++) {
+        float a, b, s;
+        /* 4 turns added: the table wants a phase that is not negative */
+        a = 0.7f * sine(p0 + 4.0f + ia * sine(p0));
+        b = 0.48f * sine(p1 + 4.0f + ib * sine(2.0f * p1));
+        s = sk * sine(ps);
+        p0 += inc0;
+        if (p0 >= 1.0f)
+            p0 -= 1.0f;
+        p1 += inc1;
+        if (p1 >= 1.0f)
+            p1 -= 1.0f;
+        ps += incs;
+        if (ps >= 1.0f)
+            ps -= 1.0f;
+        amp += (tgt - amp) * 0.01f;
+        padl[j] += (a * gl + b * gl2 + s * (gl + gl2) * 0.5f) * amp;
+        padr[j] += (a * gr + b * gr2 + s * (gr + gr2) * 0.5f) * amp;
+    }
+    r->p0 = p0;
+    r->p1 = p1;
+    r->ps = ps;
+    r->amp = amp;
+}
+
 EN_RAM static void pad_run(const pad_t *v, padrun_t *r, uint32_t j, uint32_t end)
 {
-    if (v->voices == 0)
+    if (v->voices == VELVET)
+        velvet_loop(v, r, j, end);
+    else if (v->voices == 0)
         pad_loop(v, r, j, end, 0);
     else if (v->voices == 1)
         pad_loop(v, r, j, end, 1);
@@ -2426,12 +2608,15 @@ static void render_pad(uint32_t n)
     const int hy = hymn_on();
     const float sawk = hy ? 0.11f + 0.17f * fm_clampf(hopen, 0.0f, 1.0f) : 0.34f, sink = hy ? 0.5f : 0.0f;
     pad_gain += (pad_gate - pad_gain) * fm_minf((float)n / ((pad_gate > 0.0f ? 2.0f : 5.0f) * EN_SR), 1.0f);
-    for (i = 0; i < EN_NPAD; i++) {
-        pad_t *v = &pad[i];
+    float air = 0.0f;
+    int k;
+    for (k = 0; k < 2 * EN_NPAD; k++) {
+        pad_t *v = k < EN_NPAD ? &pad[k] : &tail[k - EN_NPAD];
         padrun_t r;
         float pn;
         uint32_t j;
-        if (v->amp < 1e-5f && pad_gain < 1e-4f) {
+        i = k & (EN_NPAD - 1);
+        if (v->amp < 1e-5f && (pad_gain < 1e-4f || (k >= EN_NPAD && v->hf <= 0.0f))) {
             v->amp = 0.0f;
             continue;
         }
@@ -2446,13 +2631,22 @@ static void render_pad(uint32_t n)
         pn = fm_clampf(v->pan + 0.35f * motion * mod[(i + 3) % NMOD_PAD].v, -1.0f, 1.0f);
         r.gl = fm_cosf((pn + 1.0f) * (FM_PI / 4.0f)) * g;
         r.gr = fm_sinf((pn + 1.0f) * (FM_PI / 4.0f)) * g;
+        r.gl2 = r.gl;
+        r.gr2 = r.gr;
+        if (v->voices == VELVET) {              /* the two layers either side of the voice's place */
+            float a = fm_clampf(pn - 0.3f, -1.0f, 1.0f), b = fm_clampf(pn + 0.3f, -1.0f, 1.0f);
+            r.gl = fm_cosf((a + 1.0f) * (FM_PI / 4.0f)) * g;
+            r.gr = fm_sinf((a + 1.0f) * (FM_PI / 4.0f)) * g;
+            r.gl2 = fm_cosf((b + 1.0f) * (FM_PI / 4.0f)) * g;
+            r.gr2 = fm_sinf((b + 1.0f) * (FM_PI / 4.0f)) * g;
+        }
         r.sawk = sawk;
         r.sink = sink;
         r.pw0 = 0.34f + 0.15f * mod[i].v;
         r.pw1 = 0.52f - 0.13f * mod[(i + 1) % NMOD_PAD].v;
         for (j = 0; j < n; j += 32u) {
             pad_coefs(v, i);
-            r.tgt = breath(v->t) * v->peak * pad_gain * v->hf;
+            r.tgt = pad_level_of(v, hy) * pad_gain * v->hf;
             r.idt0 = 1.0f / v->inc[0];
             r.idt1 = 1.0f / v->inc[1];
             EN_CALL(pad_run)(v, &r, j, j + 32u < n ? j + 32u : n);
@@ -2465,11 +2659,16 @@ static void render_pad(uint32_t n)
         v->ph[0] = r.p0;
         v->ph[1] = r.p1;
         v->sph = r.ps;
-        en_pad_note[i] = (uint8_t)v->note;
-        en_pad_amp[i] = r.amp;
+        if (v->voices == VELVET)
+            air += r.amp;
+        if (k < EN_NPAD) {
+            en_pad_note[i] = (uint8_t)v->note;
+            en_pad_amp[i] = r.amp;
+        }
         lvl = fm_maxf(lvl, r.amp);
     }
     en_pad_level = lvl;
+    vel_air += (air * g - vel_air) * 0.05f;
     EN_CALL(pad_bus)(n);
 }
 
@@ -2567,12 +2766,6 @@ static void render_bells(uint32_t n)
             midi(0x81, v->note, 0);
         }
     }
-}
-
-static inline float white(void)
-{
-    noise = noise * 1664525u + 1013904223u;
-    return (float)(int32_t)noise * (1.0f / 2147483648.0f);
 }
 
 /* the lead as a reed: a tenor's register, a hollow buzzing source (saw against a shifted saw), two
