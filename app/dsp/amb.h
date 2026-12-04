@@ -58,7 +58,7 @@ enum {
     P_BASSOCT, P_GLIDE, P_FIFTH,                      /* bass: its octave, its glide, how often it leans on the fifth */
     P_SWING, P_HATS,                                  /* ambience: the city, the rain */
     P_MACHINE,                                        /* ambience: the machine that visits now and then */
-    P_LEADVOICE,                                      /* the lead's voice, kept with the piece: Synth, Sax */
+    P_LEADVOICE,                                      /* the lead's voice, kept with the piece: Synth, Sax, Ribbon */
     P_KEYS,                                           /* the keys: Crisp, Soft (lower and rounder), Glass (no strike) */
     P_STYLE,                                          /* how the piece moves: Free, or Hymn (a pedal, open chords) */
     P_NPARAMS

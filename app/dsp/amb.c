@@ -48,7 +48,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Mode", 0, EN_NMODES - 1, 1}, {"Lead oct", -2, 2, 0}, {"Pad tone", 0, 3, 0},
     {"Bass oct", -1, 1, 0},   {"Glide", 0, 100, 20},    {"Fifth", 0, 100, 35},
     {"City", 0, 100, 5},      {"Rain", 0, 100, 20},
-    {"Machine", 0, 100, 10},  {"Voice", 0, 1, 0},     {"Keys", 0, 2, 0},
+    {"Machine", 0, 100, 10},  {"Voice", 0, 2, 0},     {"Keys", 0, 2, 0},
     {"Style", 0, 1, 0},
 };
 const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PARAMS[i] : &PARAMS[0]; }
@@ -67,7 +67,7 @@ static const struct {
     {"Neon",        {52, 55, 55, 35, 35, 40, 30, 0, 30, 0, 60, 75, 68, 30, 30, 55, 0, 1, 96, 9, 1, 0, 2, 0, 0, 45, 20, 40, 0, 0, 2, 0}},
     {"Implants",    {45, 30, 55, 35, 20, 5, 8, 0, 40, 3, 70, 85, 35, 65, 30, 70, 0, 1, 64, 7, 5, 0, 3, 0, 0, 45, 75, 30, 55, 0, 0, 0}},
     {"Replicant",   {60, 45, 52, 30, 20, 30, 35, 0, 70, 4, 75, 97, 12, 85, 12, 85, 0, 1, 50, 4, 2, -1, 3, -1, 0, 15, 0, 0, 0, 0, 0, 0}},
-    {"Tears",       {55, 72, 40, 25, 22, 15, 0, 0, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 0, 0, 25, 0, 0, 40, 0, 0, 1, 1}},
+    {"Tears",       {55, 72, 40, 25, 22, 15, 0, 0, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 0, 0, 25, 0, 0, 40, 0, 2, 1, 1}},
     {"Orion",       {55, 55, 60, 45, 35, 60, 15, 0, 45, 3, 70, 88, 38, 60, 30, 95, 0, 1, 52, 1, 2, 0, 0, -1, 0, 55, 10, 35, 25, 0, 0, 0}},
 };
 
@@ -115,7 +115,7 @@ void en_param_text(int i, int v, char *b)
     else if (i == P_PADTONE)
         s = v == 3 ? "Choir" : v == 2 ? "Strings" : v ? "Pad" : "Brass";
     else if (i == P_LEADVOICE)
-        s = v ? "Sax" : "Synth";
+        s = v == 2 ? "Ribbon" : v ? "Sax" : "Synth";
     else if (i == P_KEYS)
         s = v == 2 ? "Glass" : v ? "Soft" : "Crisp";
     else if (i == P_STYLE)
@@ -642,6 +642,9 @@ static struct {
     int rest;                                   /* phrases before another slide may come */
     float c[4];
     float f1[4], f2[4], a0, a1, b0, b1, bite;      /* the sax: two body resonances, the attack's edge */
+    float rph, bloom, lfo, page;                /* ribbon: the second pair's phase, the swell of the FM index,
+                                                 * its slow wave, and the time since the phrase began */
+    uint8_t sung;                               /* ribbon: a phrase is under way */
     int idx, left;                              /* the place in the scale; notes left in the phrase */
     uint8_t gate, midi_note, porta;             /* porta: this glide joins two notes of a hymn phrase */
     uint8_t player;                             /* the note is the player's */
@@ -1404,7 +1407,7 @@ static void hymn_note(int semis, int joined)
     lead.bend_at = 0.0f;
     if (joined && (n - was > 4.5f || was - n > 4.5f))
         lead.from = lead.pitch = (float)n;       /* a leap is taken cleanly */
-    lead.bend_len = lead.from != lead.note ? 0.14f : 0.0f;
+    lead.bend_len = lead.from != lead.note ? (par[P_LEADVOICE] == 2 ? 0.17f : 0.14f) : 0.0f;
     lead.porta = 1;
     lead.player = 0;
     lead.fall = 0.0f;
@@ -2139,6 +2142,9 @@ void en_init(void)
     lead.ph0 = 0.0f;
     lead.ph1 = 0.5f;
     lead.amp = lead.fe = lead.s0 = lead.s1 = lead.lp = lead.vib = lead.age = 0.0f;
+    lead.rph = 0.31f;
+    lead.bloom = lead.lfo = lead.page = 0.0f;
+    lead.sung = 0;
     lead.gate = 0;
     lead.left = 0;
     lead.idx = 4;
@@ -2649,6 +2655,108 @@ static void render_sax(uint32_t n)
     lead.b1 = fm_flush(b1);
 }
 
+/* the ribbon lead: a singing, horn-like voice after the big polysynths of the late 1970s, here by two FM
+ * pairs a few cents apart. One at 1:1, round and full; one at 1:2, hollow, nearer a horn or a voice. The
+ * index starts low, swells to its brightest a second and a half or so into the phrase, and sinks again, so the
+ * tone darkens as it goes off into the room. A soft attack (about 120 ms), a small reach up into the first note
+ * of a phrase as from a ribbon, and a vibrato that comes in after the note has stood a while */
+static void render_ribbon(uint32_t n)
+{
+    const float g = (lead.player ? fm_maxf(bell_vol, 0.4f) * 1.5f : bell_vol) * 0.34f;
+    const int hy = hymn_on();
+    const float rise = (lead.player ? 0.05f : 0.067f) * EN_SR, fall = (lead.player ? 0.45f : hy ? 1.1f : 0.8f) * EN_SR;
+    const float up = 1.0f / rise, down = 1.0f / fall;
+    float ph0 = lead.ph0, ph1 = lead.rph, amp = lead.amp, s0 = lead.s0, s1 = lead.s1, a0 = lead.a0, a1 = lead.a1;
+    float ia = 0.0f, ib = 0.0f, inc = lead.inc;
+    uint32_t j;
+    svf_coefs(lead.f1, 820.0f, 0.75f);          /* one broad body resonance: the "ah" of it */
+    for (j = 0; j < n; j++) {
+        float x, v1, v2, v3, y;
+        if (!(j & 31u)) {
+            float m, f, cut, u, want, tau, reach, hi, depth;
+            if (lead.gate && !lead.sung) {      /* a new phrase */
+                lead.page = 0.0f;
+                lead.bloom = 0.0f;
+            }
+            lead.sung = lead.gate;
+            lead.age += PAD_DT;
+            lead.page += PAD_DT;
+            u = lead.bend_len > 0.0f ? fm_clampf((lead.age - lead.bend_at) / lead.bend_len, 0.0f, 1.0f) : 1.0f;
+            lead.fall = lead.bend_len > 0.0f && !lead.porta ? u : 0.0f;
+            lead.pitch = lead.from + (lead.note - lead.from) * u * u * (3.0f - 2.0f * u);
+            u = fm_clampf(lead.page * (1.0f / 0.16f), 0.0f, 1.0f);
+            reach = -0.45f * (1.0f - u) * (1.0f - u);       /* under half a semitone, once a phrase */
+            /* the swell: up to the middle of the phrase, then slowly home; quickly dark once let go */
+            if (!lead.gate) {
+                want = 0.05f;
+                tau = 0.9f;
+            } else if (lead.page < 1.7f) {
+                want = 1.15f;
+                tau = 0.85f;
+            } else {
+                want = 0.45f;
+                tau = 2.8f;
+            }
+            lead.bloom += (want - lead.bloom) * (PAD_DT / tau);
+            lead.lfo += 0.19f * PAD_DT;
+            if (lead.lfo >= 1.0f)
+                lead.lfo -= 1.0f;
+            lead.vib += 5.2f * PAD_DT;
+            if (lead.vib >= 1.0f)
+                lead.vib -= 1.0f;
+            depth = fm_clampf((lead.age - 0.6f) * (1.0f / 0.7f), 0.0f, 1.0f) * (0.2f + 0.07f * motion);
+            lead.vd += (depth - lead.vd) * (PAD_DT / 0.12f);
+            m = lead.pitch + reach + lead.vd * sine(lead.vib);
+            f = mtof(m);
+            lead.inc = inc = f * (1.0f / EN_SR);
+            hi = fm_clampf(1.0f - (m - 74.0f) * 0.028f, 0.5f, 1.0f);   /* gentler up high */
+            ia = (0.55f + 1.5f * btone) * hi * (0.25f + 0.75f * lead.bloom)
+                 * (1.0f + 0.12f * sine(lead.lfo) + 0.3f * lead.vd * sine(lead.vib + 0.25f));
+            ib = ia * (0.35f + 0.25f * lead.bloom) * (1.0f / FM_TWO_PI);
+            ia *= 1.0f / FM_TWO_PI;
+            cut = 700.0f * fm_exp2f((m - 69.0f) * (0.5f / 12.0f) + 1.4f * btone + 1.1f * lead.bloom + 0.25f * arcm
+                                    - 0.7f * lead.fall + 0.4f * fm_maxf(hopen, 0.0f));
+            svf_coefs(lead.c, fm_clampf(cut, 300.0f, 5200.0f), 1.2f);
+        }
+        /* 4 turns added: the table wants a phase that is not negative */
+        x = 0.66f * sine(ph0 + 4.0f + ia * sine(ph0))                       /* 1 : 1 */
+            + 0.23f * sine(ph1 + 4.0f + ib * sine(2.0f * ph1));             /* 1 : 2 */
+        ph0 += inc * 0.9991f;
+        if (ph0 >= 1.0f)
+            ph0 -= 1.0f;
+        ph1 += inc * 1.0011f;
+        if (ph1 >= 1.0f)
+            ph1 -= 1.0f;
+        v3 = x - a1;
+        v1 = lead.f1[0] * a0 + lead.f1[1] * v3;
+        v2 = a1 + lead.f1[1] * a0 + lead.f1[2] * v3;
+        a0 = 2.0f * v1 - a0;
+        a1 = 2.0f * v2 - a1;
+        y = 0.85f * x + 0.35f * v1;
+        v3 = y - s1;
+        v1 = lead.c[0] * s0 + lead.c[1] * v3;
+        v2 = s1 + lead.c[1] * s0 + lead.c[2] * v3;
+        s0 = 2.0f * v1 - s0;
+        s1 = 2.0f * v2 - s1;
+        if (lead.gate)                          /* aimed a little over full, so it arrives: ~120 ms */
+            amp = fm_minf(amp + (1.2f - amp) * up, 1.0f);
+        else
+            amp -= amp * down;
+        y = v2 * amp * (0.78f + 0.22f * fm_minf(lead.bloom, 1.0f)) * g;
+        mixl[j] += y * 0.68f;
+        mixr[j] += y * 0.74f;
+        rsend[j] += y * 0.9f;
+        esend[j] += y * 0.35f;
+    }
+    lead.ph0 = ph0;
+    lead.rph = ph1;
+    lead.amp = amp;
+    lead.s0 = fm_flush(s0);
+    lead.s1 = fm_flush(s1);
+    lead.a0 = fm_flush(a0);
+    lead.a1 = fm_flush(a1);
+}
+
 static void render_lead(uint32_t n)
 {
     const float g = (lead.player ? fm_maxf(bell_vol, 0.4f) * 1.5f : bell_vol) * 0.34f;
@@ -2660,6 +2768,11 @@ static void render_lead(uint32_t n)
     const float fwd = hy ? 1.35f : 1.0f, echo = hy ? 0.3f : 0.65f, wet = hy ? 0.75f : 0.9f;
     if (!lead.gate && amp < 1e-5f) {
         lead.amp = 0.0f;
+        lead.sung = 0;
+        return;
+    }
+    if (par[P_LEADVOICE] == 2) {
+        render_ribbon(n);
         return;
     }
     if (par[P_LEADVOICE]) {
