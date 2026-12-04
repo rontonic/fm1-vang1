@@ -78,6 +78,16 @@ static int project_valid(void)                  /* an older format: the recipes 
 
 /* format 3 (0.9 before the layer pages): 23 settings a piece. Carried over: each piece's own, the
  * new ones from its recipe */
+/* up to format 13 there were eight scenes; Pyramid, the third, has gone since */
+#define OLD_NPIECES 8
+#define OLD_PYRAMID 2
+static int old_of(int i) { return i < OLD_PYRAMID ? i : i + 1; }        /* where scene i was kept */
+static int new_of(int o)                         /* the scene at the old place o; Pyramid, or none: Los Angeles */
+{
+    return o >= OLD_NPIECES || o == OLD_PYRAMID ? 0 : o < OLD_PYRAMID ? o : o - 1;
+}
+static int gone(int o) { return o == OLD_PYRAMID; }
+
 #define V3_NPARAMS (P_PADTONE + 1)
 typedef struct {
     int16_t par[V3_NPARAMS];
@@ -88,7 +98,7 @@ typedef struct {
     int16_t par[V3_NPARAMS];
     uint16_t pool;
     uint8_t leds, piece, rsv0[2];
-    slot_v3_t slot[NPIECES];
+    slot_v3_t slot[OLD_NPIECES];
     uint8_t rsv[16];
 } project_v3_t;
 
@@ -100,16 +110,23 @@ static void from_v3(const project_v3_t *o)
     proj.format = PROJ_FORMAT;
     proj.pool = o->pool;
     proj.leds = o->leds;
-    proj.piece = o->piece < NPIECES ? o->piece : 0;
+    proj.piece = (uint8_t)new_of(o->piece);
     for (i = 0; i < NPIECES; i++) {
+        const slot_v3_t *s = &o->slot[old_of(i)];
         recipe(i, &r);
         for (p = 0; p < P_NPARAMS; p++)
-            proj.slot[i].par[p] = p < V3_NPARAMS && p != P_HITS ? o->slot[i].par[p] : r.par[p];
-        proj.slot[i].pool = o->slot[i].pool;
+            proj.slot[i].par[p] = p < V3_NPARAMS && p != P_HITS ? s->par[p] : r.par[p];
+        proj.slot[i].pool = s->pool;
     }
     recipe(proj.piece, &r);
     for (p = 0; p < P_NPARAMS; p++)
         proj.par[p] = p < V3_NPARAMS && p != P_HITS ? o->par[p] : r.par[p];
+    if (gone(o->piece)) {                        /* Pyramid was playing: Los Angeles, as it was kept */
+        for (p = 0; p < P_NPARAMS; p++)
+            if (!global_par(p))
+                proj.par[p] = proj.slot[0].par[p];
+        proj.pool = proj.slot[0].pool;
+    }
 }
 
 /* format 10: the settings up to the style. Carried over whole; the celesta's level from the recipe, and a
@@ -124,11 +141,11 @@ typedef struct {
     int16_t par[V10_NPARAMS];
     uint16_t pool;
     uint8_t leds, piece, keysfree, rsv0;
-    slot_v10_t slot[NPIECES];
+    slot_v10_t slot[OLD_NPIECES];
     uint8_t rsv[16];
 } project_v10_t;
 
-#define NEON_PIECE 3
+#define NEON_PIECE 2
 #define LA_PIECE 0                              /* redone in format 12: it starts from its recipe */
 static void carry(int16_t *to, const int16_t *from, int piece)
 {
@@ -154,26 +171,51 @@ static void from_v10(const project_v10_t *o)
     proj.pool = o->pool;
     proj.leds = o->leds;
     proj.keysfree = o->keysfree;
-    proj.piece = o->piece < NPIECES ? o->piece : 0;
+    proj.piece = (uint8_t)new_of(o->piece);
     for (i = 0; i < NPIECES; i++) {
-        carry(proj.slot[i].par, o->slot[i].par, i);
-        proj.slot[i].pool = o->slot[i].pool;
+        carry(proj.slot[i].par, o->slot[old_of(i)].par, i);
+        proj.slot[i].pool = o->slot[old_of(i)].pool;
     }
     carry(proj.par, o->par, proj.piece);
+    if (gone(o->piece)) {
+        take(&proj.slot[0]);
+        proj.par[P_TUNE] = o->par[P_TUNE];
+        proj.par[P_MIDI] = o->par[P_MIDI];
+    }
 }
 
-static void from_v11(void)                      /* formats 11, 12: the same layout; Los Angeles from its recipe */
+/* formats 11..13: today's layout but for the eighth scene. 11 and 12: Los Angeles from its recipe */
+typedef struct {
+    uint32_t magic, format;
+    int16_t par[P_NPARAMS];
+    uint16_t pool;
+    uint8_t leds, piece, keysfree, quiet_next;
+    slot_t slot[OLD_NPIECES];
+    uint8_t rsv[16];
+} project_v13_t;
+
+static void from_v13(const project_v13_t *o)
 {
     slot_t r;
-    int p;
-    recipe(LA_PIECE, &r);
+    int i, p;
+    proj.magic = PROJ_MAGIC;
     proj.format = PROJ_FORMAT;
-    proj.slot[LA_PIECE] = r;
-    if (proj.piece == LA_PIECE) {
-        for (p = 0; p < P_NPARAMS; p++)
-            if (p != P_TUNE && p != P_MIDI)
-                proj.par[p] = r.par[p];
-        proj.pool = r.pool;
+    for (p = 0; p < P_NPARAMS; p++)
+        proj.par[p] = o->par[p];
+    proj.pool = o->pool;
+    proj.leds = o->leds;
+    proj.keysfree = o->keysfree;
+    proj.quiet_next = o->quiet_next;
+    proj.piece = (uint8_t)new_of(o->piece);
+    for (i = 0; i < NPIECES; i++)
+        proj.slot[i] = o->slot[old_of(i)];
+    if (gone(o->piece))
+        take(&proj.slot[0]);
+    if (o->format < 13u) {
+        recipe(LA_PIECE, &r);
+        proj.slot[LA_PIECE] = r;
+        if (proj.piece == LA_PIECE)
+            take(&r);
     }
 }
 
@@ -183,6 +225,7 @@ int project_load(void)
         project_t now;
         project_v3_t v3;
         project_v10_t v10;
+        project_v13_t v13;
     } buf;
     int n;
     memset(&buf, 0, sizeof buf);
@@ -191,11 +234,10 @@ int project_load(void)
         from_v3(&buf.v3);
     else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 10u)
         from_v10(&buf.v10);
-    else {
+    else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format >= 11u && buf.now.format <= 13u)
+        from_v13(&buf.v13);
+    else
         proj = buf.now;
-        if (n >= 8 && proj.magic == PROJ_MAGIC && (proj.format == 11u || proj.format == 12u))
-            from_v11();
-    }
     if (n >= 8 && project_valid())
         return 0;
     project_defaults();

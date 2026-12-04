@@ -5,7 +5,7 @@
  *
  * AMB-1's checks: playing frozen view piece pool dirty sixteenths ext pad_level bass_level chordroot chordN loopnotes
  * parN keynote keystate scalekeys keysfree battery (fm1-base's own: store_writes clocks_out midi_out peak_db_max peak_db_min). Its commands: storev3 N
- * (the project as AMB-1 0.9 before the layer pages wrote it, format 3, the playing piece's Pad at N); storev10 N (format 10, every Pad at N, Neon on strings); battery N (the
+ * (the project as AMB-1 0.9 before the layer pages wrote it, format 3, the playing piece's Pad at N); storev10 N (format 10, every Pad at N, Neon on strings); storev13 N (format 13 with Pyramid playing); battery N (the
  * battery read as N, plat.h's plat_battery: -1..4; "battery off" the simulator's own, full). */
 
 int app_expect(const char *what, int *got)
@@ -82,12 +82,13 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         o.pool = proj.pool;
         o.leds = proj.leds;
         o.piece = proj.piece;
-        for (i = 0; i < NPIECES; i++) {
+        for (i = 0; i < OLD_NPIECES; i++) {
             for (k = 0; k < V3_NPARAMS; k++)
-                o.slot[i].par[k] = proj.slot[i].par[k];
-            o.slot[i].pool = proj.slot[i].pool;
+                o.slot[i].par[k] = proj.slot[new_of(i)].par[k];
+            o.slot[i].pool = proj.slot[new_of(i)].pool;
         }
-        o.slot[proj.piece].par[P_PAD] = o.par[P_PAD];
+        o.piece = (uint8_t)old_of(proj.piece);
+        o.slot[o.piece].par[P_PAD] = o.par[P_PAD];
         plat_store_save(OBJ_PROJ, &o, sizeof o);
         return 1;
     }
@@ -103,13 +104,32 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         o.pool = proj.pool;
         o.leds = proj.leds;
         o.piece = proj.piece;
-        for (i = 0; i < NPIECES; i++) {
+        for (i = 0; i < OLD_NPIECES; i++) {
             for (k = 0; k < V10_NPARAMS; k++)
-                o.slot[i].par[k] = proj.slot[i].par[k];
+                o.slot[i].par[k] = proj.slot[new_of(i)].par[k];
             o.slot[i].par[P_PAD] = o.par[P_PAD];
-            o.slot[i].pool = proj.slot[i].pool;
+            o.slot[i].pool = proj.slot[new_of(i)].pool;
         }
-        o.slot[NEON_PIECE].par[P_PADTONE] = 2;
+        o.piece = (uint8_t)old_of(proj.piece);
+        o.slot[old_of(NEON_PIECE)].par[P_PADTONE] = 2;
+        plat_store_save(OBJ_PROJ, &o, sizeof o);
+        return 1;
+    }
+    if (!strcmp(cmd, "storev13")) {             /* storev13 N: format 13, eight scenes, Pyramid playing, every Pad at N */
+        static project_v13_t o;
+        int i;
+        memset(&o, 0, sizeof o);
+        o.magic = PROJ_MAGIC;
+        o.format = 13u;
+        memcpy(o.par, proj.par, sizeof o.par);
+        o.pool = proj.pool;
+        o.leds = proj.leds;
+        o.piece = OLD_PYRAMID;
+        for (i = 0; i < OLD_NPIECES; i++) {
+            o.slot[i] = proj.slot[new_of(i)];
+            o.slot[i].par[P_PAD] = (int16_t)atoi(a);
+        }
+        o.par[P_PAD] = 5;                        /* (Pyramid's own, as it played: gone with it) */
         plat_store_save(OBJ_PROJ, &o, sizeof o);
         return 1;
     }

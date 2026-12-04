@@ -1,12 +1,12 @@
 # a project saved by 0.9 before the layer pages (format 3) loads with its settings; the bass's and
 # the pulse's new ones come from each piece's recipe
 wait 300
-turn PRESET 4
-expect piece 4
+turn PRESET 3
+expect piece 3
 storev3 33
 reboot
 wait 300
-expect piece 4
+expect piece 3
 expect par0 33
 expect par23 0
 expect par24 0
@@ -28,6 +28,19 @@ expect par0 21
 expect par32 50
 turn PRESET -1
 wait 100
-expect piece 3
+expect piece 2
 expect par0 21
 expect par22 5
+
+# format 13 (eight scenes): the others keep their settings in their new places; Pyramid, playing, gives way
+# to Los Angeles
+storev13 44
+reboot
+wait 300
+expect piece 0
+expect par0 44
+turn PRESET 4
+wait 100
+expect piece 4
+expect par0 44
+expect par18 50

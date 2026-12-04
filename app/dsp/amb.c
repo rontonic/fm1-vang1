@@ -53,7 +53,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
 };
 const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PARAMS[i] : &PARAMS[0]; }
 
-/* the pieces: eight recipes for the whole garden (the FM-1's PRESETS, the web app's cards). Tune and
+/* the pieces: seven recipes for the whole garden (the FM-1's PRESETS, the web app's cards). Tune and
  * MIDI out are taken from here by neither: they belong to the player, not the piece */
 /*                     Pad Bel Bas Pul  Den Evo Dri Hit  Ech ET Rev Siz  Bri Swe Ton Mot  Tun MI Tem Rt Md Oc  PT  BO Gli Fif  Swi Hat Mac Voi Key Sty
  * (PT: the pad's colour, 0 Brass, 1 Pad; BO: the bass's octave) */
@@ -63,7 +63,6 @@ static const struct {
 } PIECES[EN_NPIECES] = {
     {"Los Angeles", {60, 65, 55, 35, 40, 35, 12, 0, 45, 3, 65, 82, 40, 50, 35, 50, 0, 1, 72, 2, 5, 0, 6, 0, 0, 0, 20, 35, 25, 1, 1, 2, 50}},
     {"Off-World",   {40, 80, 15, 35, 30, 25, 30, 0, 65, 4, 80, 92, 22, 70, 8, 35, 0, 1, 60, 0, 5, -1, 1, 0, 0, 0, 15, 0, 0, 0, 0, 0, 50}},
-    {"Pyramid",     {65, 0, 45, 25, 20, 20, 15, 0, 25, 5, 80, 90, 70, 45, 25, 55, 0, 1, 56, 5, 3, 0, 2, -1, 0, 25, 0, 0, 0, 0, 0, 0, 50}},
     {"Neon",        {52, 55, 55, 35, 35, 40, 30, 0, 30, 0, 60, 75, 68, 30, 30, 55, 0, 1, 96, 9, 1, 0, 5, 0, 0, 45, 20, 40, 0, 0, 2, 0, 50}},
     {"Implants",    {45, 30, 55, 35, 20, 5, 8, 0, 40, 3, 70, 85, 35, 65, 30, 70, 0, 1, 64, 7, 5, 0, 3, 0, 0, 45, 75, 30, 55, 0, 0, 0, 50}},
     {"Replicant",   {60, 45, 52, 30, 20, 30, 35, 0, 70, 4, 75, 97, 12, 85, 12, 85, 0, 1, 50, 4, 2, -1, 3, -1, 0, 15, 0, 0, 0, 0, 0, 0, 50}},

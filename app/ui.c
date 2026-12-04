@@ -986,7 +986,7 @@ static int help_lines(int b, const char *l[HELP_LINES])
     case B_REC: L("FREEZE: THE CHORD HOLDS"); L(" AND THE REVERB RINGS ON"); L("AGAIN: THAW"); break;
     case B_OCTDN: L("THE LEAD AN OCTAVE DOWN"); L("KEY HELD: RIBBON FALL"); L("WITH OCT+, 5 S: UPDATE MODE"); break;
     case B_OCTUP: L("THE LEAD AN OCTAVE UP"); L("WITH OCT-, 5 S: UPDATE MODE"); break;
-    case B_SAVE: L("SAVES ALL EIGHT SCENES"); L("KEEP HOLDING: THE SCENE"); L(" BACK TO ITS RECIPE"); break;
+    case B_SAVE: L("SAVES ALL SEVEN SCENES"); L("KEEP HOLDING: THE SCENE"); L(" BACK TO ITS RECIPE"); break;
     default: break;
     }
 #undef L

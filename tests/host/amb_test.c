@@ -315,7 +315,7 @@ int main(void)
         en_play(0);
         run(20.0f);                       /* from silence, whatever the voices were left doing */
         en_init();
-        en_piece(6, par, &pool);
+        en_piece(5, par, &pool);
         for (p = 0; p < P_NPARAMS; p++)
             en_set(p, par[p]);
         en_pool(pool);
@@ -415,7 +415,7 @@ int main(void)
 
     /* the preview: just before a change, the tones the coming chord has and this one has not */
     {
-        static const int WHICH[5] = {0, 1, 3, 4, 6};     /* a written form, three generated, the hymn */
+        static const int WHICH[5] = {0, 1, 2, 3, 5};     /* a written form, three generated, the hymn */
         int w, shown = 0, wrong = 0, early = 0, late = 0, silent = 0, quick = 0, pace = 0;
         for (w = 0; w < 5; w++) {
             int16_t par[P_NPARAMS];
@@ -447,7 +447,7 @@ int main(void)
                     if (mask) {
                         shown++;
                         wrong += (mask & ~en_key_mask) != 0;     /* they sound as pressed now */
-                        if (WHICH[w] != 0 && WHICH[w] != 6)      /* generated: exactly the pad's new tones */
+                        if (WHICH[w] != 0 && WHICH[w] != 5)      /* generated: exactly the pad's new tones */
                             wrong += (now & ~was) != mask;
                         early += (float)bars * 15.0f / (float)par[P_TEMPO] > 3.0f;     /* s: about 2.5 */
                         late += (float)bars * 15.0f / (float)par[P_TEMPO] < 1.9f;

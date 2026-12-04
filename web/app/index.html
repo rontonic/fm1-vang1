@@ -212,6 +212,10 @@ function recipe(i) {
 function loadStore() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE) || "null");
+    if (s && s.slots && s.slots.length === 8 && W.app_npieces() === 7) {   // kept with eight scenes: Pyramid, the third, has gone
+      s.slots.splice(2, 1);
+      s.piece = s.piece === 2 ? 0 : s.piece > 2 ? s.piece - 1 : s.piece;
+    }
     if (s && s.slots && s.slots.length === W.app_npieces() && s.slots.every((x) => x.par.length <= W.app_nparams())) {
       s.slots.forEach((x, i) => {      // kept before the bass and the pulse had their own settings: those from the recipe
         const r = recipe(i).par;

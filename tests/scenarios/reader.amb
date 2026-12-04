@@ -97,7 +97,7 @@ said NEXT CHORD ON THE BAR
 # a help card: its button, then its lines
 press SAVE
 wait 1000
-said SAVE button. SAVES ALL EIGHT SCENES. KEEP HOLDING: THE SCENE BACK TO ITS RECIPE
+said SAVE button. SAVES ALL SEVEN SCENES. KEEP HOLDING: THE SCENE BACK TO ITS RECIPE
 release SAVE
 tap SAVE
 said SAVED

@@ -20,7 +20,7 @@
 enum { OBJ_PROJ, OBJ_PANEL, OBJ_NOBJ };
 #define APP_STORE_MAP {0xFC000u, 0xDC000u}
 #define PROJ_MAGIC 0x314F4E45u           /* "ENO1" */
-#define PROJ_FORMAT 13u                  /* 13: new chords for Los Angeles (10..12 are carried over). 12: Los Angeles redone (10 and 11 are carried over). 11: the celesta's level (10 is carried over). 10: rain on Tears. 9: Implants. 8: new recipes for Tears and Orion. 7: the keys and the style; new piece names. 6: the lead's voice (3 is carried over; others give the
+#define PROJ_FORMAT 14u                  /* 14: seven scenes, Pyramid gone (3 and 10..13 are carried over). 13: new chords for Los Angeles (10..12 are carried over). 12: Los Angeles redone (10 and 11 are carried over). 11: the celesta's level (10 is carried over). 10: rain on Tears. 9: Implants. 8: new recipes for Tears and Orion. 7: the keys and the style; new piece names. 6: the lead's voice (3 is carried over; others give the
                                           * recipes) */
 #define NPIECES EN_NPIECES
 
