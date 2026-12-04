@@ -15,7 +15,7 @@ can play a lead over it.
 - Eight new pieces: Los Angeles, Off-World, Pyramid, Neon, Implants, Replicant, Tears and Orion.
 - Tears follows a fixed chord form (intro, theme, climax, outro); the other pieces are generative.
 - The celesta has its own level (Lead 2 page; in the browser under Lead and keys). Seven pad instruments: Brass, Pad, Strings, Choir, Velvet (two layered FM pairs; the default on Tears), Hollow (square waves under a slow resonant sweep; the default on Neon) and Iron (a cold FM brass that swells on every chord; the default on Los Angeles).
-- Los Angeles follows a written form (Style: Monument) over an unmoving D: D5, Dm(add9), Bb(add9)/D, Am7/D and E/D, with a low rumble under it.
+- Los Angeles follows a written form (Style: Monument) over an unmoving D: Dm, Bb/D, Gm/D, Dm, Dm7, Bb/D and Gm/D, with a low rumble under it.
 - Electric-piano, glass and celesta voices, a synth, reed-like or ribbon (FM) lead, and chord changes that cross over slowly.
 - Ambience layers: rain, city, a passing train and machine-room sounds.
 - The heaviest audio loops run from RAM on the FM-1 (`.app_ram`) to keep the CPU load down.

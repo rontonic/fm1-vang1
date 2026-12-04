@@ -3,11 +3,11 @@
 wait 200
 listen
 wait 100
-said Movement page: Tempo 72, Evolve 35, Motion 50, Drift 28 seconds. Piece Los Angeles, D Dorian, growing
+said Movement page: Tempo 72, Evolve 35, Motion 50, Drift 28 seconds. Piece Los Angeles, D Aeolian, growing
 # (the garden follows, queued: the chord, how far to the next, the scale from the root up)
 listen
 where
-said Scale D, E, F, G, A, B, C
+said Scale D, E, F, G, A, Bb, C
 # a page settles before it is said
 tap ENV
 wait 300
@@ -27,10 +27,10 @@ wait 300
 # SELECT turns the pages
 turn SELECT -1
 wait 300
-said Key page: Mode Dorian, Root D, Tempo 72
+said Key page: Mode Aeolian, Root D, Tempo 72
 turn SELECT -1
 wait 300
-said Space page: Echo 45, Echo time 1 bar, Reverb 68, Size 88
+said Space page: Echo 45, Echo time 1 bar, Reverb 65, Size 82
 spin K2 -1
 wait 300
 said Echo time 1/2.
@@ -65,15 +65,15 @@ wait 100
 said KEYS PLAY
 # the encoders: the mode, the piece (with its key and tempo)
 turn ALGO 1
-said MODE Aeolian
+said MODE Phrygian
 turn ALGO -1
-said MODE Dorian
+said MODE Aeolian
 turn PRESET 1
 said PIECE Off-World, C Aeolian, tempo 60
 wait 300
 unsaid Level
 turn PRESET -1
-said PIECE Los Angeles, D Dorian, tempo 74
+said PIECE Los Angeles, D Aeolian, tempo 74
 wait 300
 # the buttons' messages, said once
 tap REC
@@ -121,4 +121,4 @@ wait 1000
 said Tempo 74
 # WHERE: everything again
 where
-said Movement page: Tempo 74, Evolve 35, Motion 50, Drift 48 seconds. Piece Los Angeles, D Dorian, resting
+said Movement page: Tempo 74, Evolve 35, Motion 50, Drift 48 seconds. Piece Los Angeles, D Aeolian, resting

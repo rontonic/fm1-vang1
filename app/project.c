@@ -162,7 +162,7 @@ static void from_v10(const project_v10_t *o)
     carry(proj.par, o->par, proj.piece);
 }
 
-static void from_v11(void)                      /* format 11: the same layout; Los Angeles from its recipe */
+static void from_v11(void)                      /* formats 11, 12: the same layout; Los Angeles from its recipe */
 {
     slot_t r;
     int p;
@@ -193,7 +193,7 @@ int project_load(void)
         from_v10(&buf.v10);
     else {
         proj = buf.now;
-        if (n >= 8 && proj.magic == PROJ_MAGIC && proj.format == 11u)
+        if (n >= 8 && proj.magic == PROJ_MAGIC && (proj.format == 11u || proj.format == 12u))
             from_v11();
     }
     if (n >= 8 && project_valid())

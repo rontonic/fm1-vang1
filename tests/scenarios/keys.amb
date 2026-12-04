@@ -1,12 +1,12 @@
 # the keys play the lead over the piece; SEL switches them to the scale; OCT- with a key held is the ribbon
 wait 3000
 expect scalekeys 0
-# D Dorian: key 9 is D4. It sounds, and the scale is left alone
+# D Aeolian: key 9 is D4. It sounds, and the scale is left alone
 key 9 down
 wait 100
 expect keystate 2
 expect keynote 62
-expect pool 0x6AD
+expect pool 0x5AD
 shot playing.png
 # OCT- while it is held: the ribbon, not the octave
 tap OCT-
@@ -46,14 +46,14 @@ wait 50
 tapkey 1
 release SEL
 wait 100
-expect pool 0x6BD
+expect pool 0x5BD
 expect scalekeys 0
 press SEL
 wait 50
 tapkey 1
 release SEL
 wait 100
-expect pool 0x6AD
+expect pool 0x5AD
 # SEL tapped while a key is held: the note is let go, the keys edit the scale
 key 9 down
 wait 100
@@ -64,7 +64,7 @@ expect keystate 1
 shot scale.png
 key 9 up
 wait 100
-expect pool 0x6AD
+expect pool 0x5AD
 tap SEL
 wait 100
 expect scalekeys 0
@@ -80,7 +80,7 @@ wait 100
 midi 90 45 00
 wait 100
 expect keynote 0
-expect pool 0x6AD
+expect pool 0x5AD
 # playing while the garden rests
 tap PLAY
 wait 12000

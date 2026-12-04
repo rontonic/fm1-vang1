@@ -362,14 +362,15 @@ int main(void)
         en_play(1);
     }
 
-    /* the monument (Los Angeles): five chords round, the bass never leaving D, and bells and lead only on what
-     * may sound over each */
+    /* the monument (Los Angeles): seven minor chords round, the bass never leaving D, and bells and lead only
+     * on what may sound over each */
     {
-        static const char *const FORM[6] = {"D5", "Dmadd9", "Bbadd9/D", "Am7/D", "E/D", "D5"};
+        static const char *const FORM[8] = {"Dm", "Bb/D", "Gm/D", "Dm", "Dm7", "Bb/D", "Gm/D", "Dm"};
 #define PC(a) (1u << (a))
-        static const uint16_t SING[6] = {PC(2) | PC(4) | PC(9), PC(2) | PC(4) | PC(5) | PC(9),
-                                         PC(2) | PC(5) | PC(10) | PC(0), PC(2) | PC(4) | PC(7) | PC(9) | PC(0),
-                                         PC(2) | PC(4) | PC(8) | PC(11), PC(2) | PC(4) | PC(9)};
+#define DMI (PC(2) | PC(5) | PC(7) | PC(9) | PC(0))
+#define BBM (PC(10) | PC(0) | PC(2) | PC(5) | PC(7))
+#define GMI (PC(7) | PC(10) | PC(0) | PC(2) | PC(5))
+        static const uint16_t SING[8] = {DMI, BBM, GMI, DMI, DMI, BBM, GMI, DMI};
         int16_t par[P_NPARAMS];
         uint16_t pool;
         int p, k, j;
@@ -384,7 +385,7 @@ int main(void)
         en_play(1);
         run(0.5f);
         peak = 0.0f;
-        for (k = 0; k < 6; k++) {
+        for (k = 0; k < 8; k++) {
             CHECK(!strcmp(en_chord_label(), FORM[k]), "monument chord %d: %s, not %s", k, en_chord_label(), FORM[k]);
             midi_pcs[1] = midi_pcs[2] = midi_pcs[3] = 0;
             run(9.0f);
@@ -400,6 +401,9 @@ int main(void)
             run(0.2f);
         }
 #undef PC
+#undef DMI
+#undef BBM
+#undef GMI
         CHECK(heard, "no bells or lead heard");
         printf("  monument peak %.3f\n", (double)peak);
         CHECK(peak < 0.99f, "monument clips: %f", (double)peak);

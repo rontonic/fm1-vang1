@@ -61,7 +61,7 @@ static const struct {
     const char *name;
     int8_t v[P_NPARAMS];
 } PIECES[EN_NPIECES] = {
-    {"Los Angeles", {60, 65, 55, 35, 40, 35, 12, 0, 45, 3, 68, 88, 40, 50, 35, 50, 0, 1, 72, 2, 1, 0, 6, 0, 0, 0, 20, 35, 25, 1, 1, 2, 50}},
+    {"Los Angeles", {60, 65, 55, 35, 40, 35, 12, 0, 45, 3, 65, 82, 40, 50, 35, 50, 0, 1, 72, 2, 5, 0, 6, 0, 0, 0, 20, 35, 25, 1, 1, 2, 50}},
     {"Off-World",   {40, 80, 15, 35, 30, 25, 30, 0, 65, 4, 80, 92, 22, 70, 8, 35, 0, 1, 60, 0, 5, -1, 1, 0, 0, 0, 15, 0, 0, 0, 0, 0, 50}},
     {"Pyramid",     {65, 0, 45, 25, 20, 20, 15, 0, 25, 5, 80, 90, 70, 45, 25, 55, 0, 1, 56, 5, 3, 0, 2, -1, 0, 25, 0, 0, 0, 0, 0, 0, 50}},
     {"Neon",        {52, 55, 55, 35, 35, 40, 30, 0, 30, 0, 60, 75, 68, 30, 30, 55, 0, 1, 96, 9, 1, 0, 5, 0, 0, 45, 20, 40, 0, 0, 2, 0, 50}},
@@ -529,6 +529,17 @@ static void pad_copy(pad_t *to, const pad_t *from)    /* byte by byte: the web b
 /* a chord change, to be heard: every voice still sounding fades in about a second, then all breathe in
  * together on the new chord, those at rest with them. No voice ever slides: the pitch changes only in
  * silence */
+static int leans(int n)                         /* a semitone from a coming pad tone, in any octave */
+{
+    int i;
+    for (i = 0; i < EN_NPAD; i++) {
+        int d = (n - (int)(pad[i].target + 0.5f) + 120) % 12;
+        if (d == 1 || d == 11)
+            return 1;
+    }
+    return 0;
+}
+
 static void pad_leave(void)
 {
     int i;
@@ -543,7 +554,7 @@ static void pad_leave(void)
                 pad_copy(&tail[i], v);
                 tail[i].hand = 3;
                 tail[i].rate = 0.0f;
-                tail[i].fade = grinds(v->midi_note) ? 1.0f / 2.0f : 1.0f / 5.5f;
+                tail[i].fade = leans(v->midi_note) ? 1.0f : 1.0f / 3.2f;
             }
             v->amp = 0.0f;
             v->hf = 1.0f;
@@ -641,17 +652,17 @@ static void iron_coefs(pad_t *v, float f, float n, int i)
     }
     v->ix += (tgt - v->ix) * (PAD_DT / tau);
     open = fm_clampf(hopen, -0.5f, 1.0f);
-    idx = 0.12f + v->ix * v->ix * (0.75f + 0.9f * bright * 0.01f + (open > 0.0f ? 1.9f : 0.7f) * open + 0.15f * arcm)
+    idx = 0.12f + v->ix * v->ix * (0.7f + 0.75f * bright * 0.01f + (open > 0.0f ? 1.25f : 0.6f) * open + 0.12f * arcm)
           * (0.9f + 0.1f * breath(v->t));
     idx *= fm_clampf(1.0f - (n - 62.0f) * 0.025f, 0.5f, 1.15f);
     v->c1[0] = idx * (1.0f / FM_TWO_PI);
     v->c1[1] = idx * 0.8f * (1.0f / FM_TWO_PI);
-    v->c1[2] = 0.04f + v->ix * (0.07f + 0.05f * fm_maxf(open, 0.0f));          /* the feedback, in turns */
+    v->c1[2] = 0.035f + v->ix * (0.05f + 0.025f * fm_maxf(open, 0.0f));          /* the feedback, in turns */
     u = v->on * 0.13f + 0.27f * (float)i;
     u -= (float)(int)u;
-    v->c2[0] = 0.25f + 0.17f * sine(u);
-    v->inc[0] = f * 0.9965f * (1.0f / EN_SR);
-    v->inc[1] = f * 1.0035f * (1.0f / EN_SR);
+    v->c2[0] = 0.25f + 0.12f * sine(u);
+    v->inc[0] = f * 0.9975f * (1.0f / EN_SR);                 /* about +-4 cents */
+    v->inc[1] = f * 1.0025f * (1.0f / EN_SR);
 }
 
 static float pad_level_of(const pad_t *v, int hy)  /* where the voice's loudness is heading */
@@ -951,7 +962,6 @@ static float rev_in_gain = 1.0f;                /* falls to 0 while frozen */
 #define E_ T(2)
 #define C_ T(10)
 #define F_ T(3)
-#define GS_ T(6)
 #define Bb_ T(8)
 #define FS_ T(4)
 #define G_ T(5)
@@ -988,20 +998,21 @@ static const struct {
     {9, "m7", 0, B_ | D_ | FS_ | A_, {-3, 0, 4, 7}, D_ | E_ | FS_ | A_ | B_, -10, 100},
     {0, "sus2", 0, D_ | E_ | A_, {-5, 0, 2, 7}, D_ | E_ | A_ | B_, -30, 100},
     {0, "5", 0, D_ | A_, {-5, 0, 7, 12}, D_ | A_, -45, 140},     /* root and fifth only */
-    /* the monument (Style: Monument), from H_TEARS: a pedal that never moves, dark fifth, the weight of the
-     * flat sixth, the tension of the minor fifth, and the lift of the major second before it falls home */
-    {0, "5", 0, D_ | A_, {-12, -5, 0, 7}, D_ | E_ | A_, -50, 90},
-    {0, "madd9", 0, D_ | F_ | A_ | E_, {-12, -5, 3, 14}, D_ | E_ | F_ | A_, -20, 100},
-    {8, "add9", 0, Bb_ | D_ | F_ | C_, {-12, -4, 3, 10}, D_ | F_ | Bb_ | C_, 25, 110},
-    {7, "m7", 0, A_ | C_ | E_ | G_, {-5, 2, 5, 10}, D_ | E_ | G_ | A_ | C_, 40, 95},
-    {2, "", 0, E_ | GS_ | B_ | D_, {-10, -3, 6, 14}, D_ | E_ | GS_ | B_, 100, 125},
+    /* the monument (Style: Monument), from H_TEARS: slow minor chords over a pedal that never moves, a voice
+     * or two moving at a time. All of it from D F A Bb C G, so nothing leans against anything */
+    {0, "m", 0, D_ | F_ | A_, {-12, -5, 0, 3}, D_ | F_ | G_ | A_ | C_, -45, 100},
+    {8, "", 0, Bb_ | D_ | F_, {-12, -4, 0, 3}, Bb_ | C_ | D_ | F_ | G_, -20, 100},
+    {5, "m", 0, G_ | Bb_ | D_, {-12, -4, 0, 5}, G_ | Bb_ | C_ | D_ | F_, 0, 110},
+    {0, "m", 0, D_ | F_ | A_, {-5, 0, 3, 7}, D_ | F_ | G_ | A_ | C_, 15, 90},
+    {0, "m7", 0, D_ | F_ | A_ | C_, {-5, 3, 7, 10}, D_ | F_ | G_ | A_ | C_, 70, 115},     /* the lift */
+    {8, "", 0, Bb_ | D_ | F_, {-4, 3, 8, 12}, Bb_ | C_ | D_ | F_ | G_, 50, 105},
+    {5, "m", 0, G_ | Bb_ | D_, {-7, -4, 0, 5}, G_ | Bb_ | C_ | D_ | F_, -10, 100},
 };
 #undef T
 #undef D_
 #undef E_
 #undef C_
 #undef F_
-#undef GS_
 #undef Bb_
 #undef FS_
 #undef G_
@@ -2654,6 +2665,8 @@ static float mixl[BLK], mixr[BLK], rsend[BLK], esend[BLK];
  * voices' places, the echo's two heads and the plate. */
 static float padl[BLK], padr[BLK];
 static float plp[2];
+/* the pad into the echo: hardly at all in the monument, where it would bring the last chord back into the next */
+static float pad_echo = 0.2f;
 
 /* Velvet's bus: a resonant highpass low down (weight without mud) and a breath of air, very faint, that
  * rises and falls with the chord */
@@ -2663,6 +2676,7 @@ EN_RAM static void pad_bus(uint32_t n)
     const float c = 0.42f;                      /* one pole, about 3.8 kHz */
     const float air = vel_air * AIR_GAIN;
     const int vel = air > 1e-7f;
+    const float esk = pad_echo;
     uint32_t j;
     for (j = 0; j < n; j++) {
         float l, r;
@@ -2692,7 +2706,7 @@ EN_RAM static void pad_bus(uint32_t n)
         mixl[j] += l * 0.8f;
         mixr[j] += r * 0.8f;
         rsend[j] += (l + r) * 0.6f;
-        esend[j] += (l + r) * 0.2f;
+        esend[j] += (l + r) * esk;
     }
     plp[0] = fm_flush(plp[0]);
     plp[1] = fm_flush(plp[1]);
@@ -2970,6 +2984,7 @@ static void render_pad(uint32_t n)
     }
     en_pad_level = lvl;
     vel_air += (air * g - vel_air) * 0.05f;
+    pad_echo = monument_on() ? 0.04f : 0.2f;
     EN_CALL(pad_bus)(n);
 }
 

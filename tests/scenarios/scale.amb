@@ -3,30 +3,29 @@ wait 300
 tap SEL
 wait 20
 expect scalekeys 1
-# D Dorian: D E F G A B C. F#3 is key 1: add F# (relative 4)
+# D Aeolian: D E F G A Bb C. F#3 is key 1: add F# (relative 4)
 tapkey 1
-expect pool 0x6BD
+expect pool 0x5BD
 tapkey 1
-expect pool 0x6AD
+expect pool 0x5AD
 # key 9 is D4: the root stays
 tapkey 9
-expect pool 0x6AD
-# the next mode: Aeolian
-turn ALGO 1
-expect par20 5
 expect pool 0x5AD
+# the mode before: Dorian
 turn ALGO -1
+expect par20 1
 expect pool 0x6AD
-# the root up a tone (Key page, KNOB 2): E Dorian
+turn ALGO 1
+expect pool 0x5AD
+# the root up a tone (Key page, KNOB 2): E Aeolian
 tap SEQ
 spin K2 2
 expect par19 4
 tap HOME
-expect pool 0x6AD
+expect pool 0x5AD
 wait 300
-shot e_dorian.png
+shot e_aeolian.png
 # Phrygian (a click at a time), then strip it down to three notes and try a fourth removal
-turn ALGO 1
 turn ALGO 1
 expect par20 2
 expect pool 0x5AB

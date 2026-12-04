@@ -38,6 +38,9 @@ expect view 2
 # the Key page: Mode, one a turn, with its scale; Root; Tempo
 tap SEQ
 expect view 7
+turn K1 -1
+wait 100
+expect par20 1
 turn K1 1
 wait 100
 expect par20 5
