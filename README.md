@@ -13,13 +13,14 @@ can play a lead over it.
 ## What differs from AMB-1
 
 - Eight new pieces: Los Angeles, Off-World, Pyramid, Neon, Implants, Replicant, Tears and Orion.
+- Tears follows a fixed chord form (intro, theme, climax, outro); the other pieces are generative.
 - Four pad instruments: Brass, Pad, Strings and Choir.
 - Electric-piano and glass bell voices, a synth or reed-like lead, and chord changes that cross over slowly.
 - Ambience layers: rain, city, a passing train and machine-room sounds.
 - The heaviest audio loops run from RAM on the FM-1 (`.app_ram`) to keep the CPU load down.
 
-All sounds are synthesised in the engine; it contains no samples, and the music is generated, not
-transcribed from any score.
+All sounds are synthesised in the engine; it contains no samples, and no melody is transcribed from
+any score.
 
 ## Try it
 

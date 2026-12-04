@@ -103,6 +103,8 @@ API const char *app_param_text(int p, int v)
 API const char *app_chord_name(int root, int a, int b, int c, int d)
 {
     int pcs[5] = {root % 12, a % 12, b % 12, c % 12, d % 12};
+    if (*en_chord_label())                      /* the hymn's written chord */
+        return en_chord_label();
     return en_chord_name(pcs, 5, text);
 }
 API int app_npieces(void) { return EN_NPIECES; }

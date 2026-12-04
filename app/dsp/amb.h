@@ -102,7 +102,7 @@ void en_midi_out(uint32_t st, uint32_t d1, uint32_t d2);
 extern volatile uint8_t en_playing, en_frozen, en_ext;
 extern volatile uint8_t en_chord[EN_NPAD];     /* the chord's notes (MIDI), pad voices' targets */
 extern volatile uint8_t en_chord_root;         /* the chord's root, MIDI pitch class 0..11 */
-extern volatile uint8_t en_chord_n;            /* its distinct tones: 3 or 4 */
+extern volatile uint8_t en_chord_n;            /* its distinct tones, as the pad voices them: 2 to 4 */
 extern volatile float en_drift;                /* 0..1: how far to the next chord */
 extern volatile float en_pad_level, en_bass_level;
 extern volatile uint8_t en_loop_pos[EN_NLOOP];
@@ -124,6 +124,7 @@ int en_scale(uint32_t pool, int *steps);       /* the pool's pitch classes (rela
 int en_chord_tones(uint32_t pool, int root, int deg, int *pcs);
 /* voice leading: new pad notes for the tones, each voice moving as little as possible, all in lo..hi */
 void en_voice_lead(const int *from, const int *pcs, int ntones, int *to, int lo, int hi);
+const char *en_chord_label(void);            /* the hymn's written chord ("Bm7/D"), else "" */
 const char *en_chord_name(const int *pcs, int n, char *buf);   /* "Em7", "Dsus4", "C" ... */
 
 /* the pieces: recipes for every parameter (Tune and MIDI out included, but they are the player's) */

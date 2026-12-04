@@ -341,7 +341,7 @@ static int16_t par[P_NPARAMS];
 static uint32_t pool = 0xAADu;                  /* Ionian until told */
 static int nsteps, steps[12];                   /* the scale */
 static int deg;                                 /* the chord's scale degree */
-static int chord_pcs[4], chord_nt;
+static int chord_pcs[5], chord_nt;
 static float tunefac = 1.0f;
 static uint32_t rng = 0x9E3779B9u;
 
@@ -752,41 +752,90 @@ static float echo_send, rev_send, echo_len, echo_len_t, echo_fb = 0.55f;
 static float rev_in_gain = 1.0f;                /* falls to 0 while frozen */
 
 /* -------------------------------------------------------------- harmony --- */
-/* the hymn (Style: Hymn): slow open chords over a pedal on the key's root, moving by their own rules and
- * not on a grid. Tones in semitones over the root; open: how far the brass opens on the chord, octaves */
-enum { H_SUS2, H_SIX, H_MINOR, H_LIFT, H_SUS4, H_ADD9, H_N };
+/* the hymn (Style: Hymn): slow open chords in a fixed form, not generated and not on a grid: intro, theme,
+ * climax, outro, and round again. All tones in semitones over the key's root, so Root transposes it (written
+ * here as it sounds in D). root, qual, bass: the chord's name, bass: what the bass plays (slash chords).
+ * at: the pad's four places from the D above middle C, set by hand: open, no two voices a semitone apart.
+ * sing: what the lead, the keys' bells and the drops may sound over it: nothing that grinds on the pad.
+ * open: how far the brass opens, octaves; len: how long it stays, percent */
+#define T(a) (1u << (a))
+#define D_ T(0)
+#define E_ T(2)
+#define FS_ T(4)
+#define G_ T(5)
+#define A_ T(7)
+#define B_ T(9)
+#define CS_ T(11)
 static const struct {
-    uint8_t n, pc[4], bass;
-    int8_t at[4];                               /* the pad's four places, semitones from the D above middle C */
-    uint16_t sing;                              /* what the lead may sing over it: nothing that grinds */
-    float open;
-} HYMN[H_N] = {
-#define T(a, b, c, d, e) (1u << (a) | 1u << (b) | 1u << (c) | 1u << (d) | 1u << (e))
-    {3, {0, 2, 7, 0}, 0, {-5, 0, 2, 7}, T(0, 2, 4, 7, 9), -0.35f},     /* sus2: home, soft as a flute */
-    {4, {0, 4, 7, 9}, 0, {-5, 0, 4, 9}, T(0, 2, 4, 7, 9), -0.05f},     /* the sixth */
-    {4, {9, 0, 4, 7}, 0, {-3, 0, 4, 7}, T(0, 2, 4, 7, 9), -0.15f},     /* the relative minor seventh, over the pedal */
-    {4, {5, 9, 0, 4}, 0, {-7, 0, 4, 9}, T(0, 2, 4, 7, 9), 0.85f},      /* the lift: major seventh on the fourth; the brass opens */
-    {3, {7, 0, 2, 0}, 7, {-5, 2, 7, 12}, T(0, 2, 7, 9, 9), 0.1f},      /* the fifth suspended */
-    {4, {7, 11, 2, 9}, 7, {-5, -1, 2, 9}, T(2, 4, 7, 9, 11), 0.2f},    /* and eased */
-#undef T
+    uint8_t root;
+    char qual[8];
+    uint8_t bass;
+    uint16_t tones;                             /* the chord as written */
+    int8_t at[4];
+    uint16_t sing;
+    int8_t open100;
+    uint8_t len;
+} HYMN[] = {
+    /* intro */
+    {0, "sus2", 0, D_ | E_ | A_, {-5, 0, 2, 7}, D_ | E_ | A_ | B_, -35, 100},
+    {0, "maj9", 0, D_ | FS_ | A_ | CS_ | E_, {-5, 2, 4, 11}, E_ | FS_ | A_ | B_ | CS_, -20, 100},
+    {9, "m7", 0, B_ | D_ | FS_ | A_, {-3, 0, 4, 7}, D_ | E_ | FS_ | A_ | B_, -25, 100},
+    /* theme */
+    {5, "maj7#11", 0, G_ | B_ | D_ | FS_ | CS_, {-7, -3, 4, 11}, E_ | FS_ | A_ | B_ | CS_, 0, 100},
+    {0, "maj7", 4, D_ | FS_ | A_ | CS_, {-5, 0, 7, 11}, E_ | FS_ | A_ | B_ | CS_, 5, 100},
+    {5, "maj9", 5, G_ | B_ | D_ | FS_ | A_, {-3, 0, 4, 7}, D_ | E_ | FS_ | A_ | B_, 20, 100},
+    {7, "sus4", 7, A_ | D_ | E_, {-5, 2, 7, 12}, D_ | E_ | A_ | B_, 10, 70},
+    {7, "add9", 7, A_ | CS_ | E_ | B_, {-5, 2, 9, 11}, E_ | A_ | B_ | CS_, 20, 100},
+    /* climax: the brass opens */
+    {9, "m9", 9, B_ | D_ | FS_ | A_ | CS_, {0, 4, 7, 11}, E_ | FS_ | A_ | B_ | CS_, 60, 100},
+    {2, "m9", 2, E_ | G_ | B_ | D_ | FS_, {-7, 0, 4, 9}, D_ | E_ | FS_ | A_ | B_, 70, 100},
+    {4, "m7", 4, FS_ | A_ | CS_ | E_, {-1, 2, 7, 11}, E_ | FS_ | A_ | B_ | CS_, 80, 100},
+    {5, "maj7#11", 5, G_ | B_ | D_ | FS_ | CS_, {0, 4, 9, 11}, E_ | FS_ | A_ | B_ | CS_, 90, 110},
+    {7, "sus4", 7, A_ | D_ | E_, {-5, 2, 7, 12}, D_ | E_ | A_ | B_, 50, 90},
+    /* outro */
+    {9, "m7", 0, B_ | D_ | FS_ | A_, {-3, 0, 4, 7}, D_ | E_ | FS_ | A_ | B_, -10, 100},
+    {0, "sus2", 0, D_ | E_ | A_, {-5, 0, 2, 7}, D_ | E_ | A_ | B_, -30, 100},
+    {0, "5", 0, D_ | A_, {-5, 0, 7, 12}, D_ | A_, -45, 140},     /* root and fifth only */
 };
+#undef T
+#undef D_
+#undef E_
+#undef FS_
+#undef G_
+#undef A_
+#undef B_
+#undef CS_
+#define H_N ((int)(sizeof HYMN / sizeof HYMN[0]))
+#define H_CLIMAX 8
+#define H_OUTRO 13
 static int hstate;
+static char fixed_name[2][16];                  /* the chord's written name, for the screen */
+static volatile uint8_t fixed_i;
+const char *en_chord_label(void) { return fixed_name[fixed_i]; }
 static int hymn_on(void)
 {
     return par[P_STYLE] && nsteps == 7 && (par[P_MODE] == MODE_LYDIAN || par[P_MODE] == MODE_IONIAN);
 }
+static float hymn_open(void) { return (float)HYMN[hstate].open100 * 0.01f; }
 
-static void hymn_step(void)
+static void chord_label(int on)
 {
-    float r = frand();
-    switch (hstate) {
-    case H_SUS2: hstate = r < 0.3f ? H_SIX : H_MINOR; break;
-    case H_SIX: hstate = r < 0.75f ? H_MINOR : H_LIFT; break;
-    case H_MINOR: hstate = r < 0.5f ? H_LIFT : r < 0.75f ? H_SIX : H_SUS2; break;
-    case H_LIFT: hstate = r < 0.6f ? H_SUS4 : H_SIX; break;
-    case H_SUS4: hstate = H_ADD9; break;
-    default: hstate = H_SUS2; break;
+    char *b = fixed_name[fixed_i ^ 1];
+    int k = 0;
+    if (on) {
+        const char *s = EN_NOTE_NAME[(par[P_ROOT] + HYMN[hstate].root) % 12];
+        while (*s)
+            b[k++] = *s++;
+        for (s = HYMN[hstate].qual; *s;)
+            b[k++] = *s++;
+        if (HYMN[hstate].bass != HYMN[hstate].root) {
+            b[k++] = '/';
+            for (s = EN_NOTE_NAME[(par[P_ROOT] + HYMN[hstate].bass) % 12]; *s;)
+                b[k++] = *s++;
+        }
     }
+    b[k] = 0;
+    fixed_i ^= 1;
 }
 
 static void scale_set(void)
@@ -795,17 +844,22 @@ static void scale_set(void)
 }
 
 /* a note a semitone or a minor ninth above a pad voice, or a semitone right under one, sours the chord */
-static int rubs(int n)
+static int grinds(int n)                        /* a semitone or a minor ninth against a pad voice */
 {
     int i;
-    if (hymn_on())                              /* the hymn's notes are chosen by hand */
-        return 0;
     for (i = 0; i < EN_NPAD; i++) {
         int d = n - (int)(pad[i].target + 0.5f);
         if (d == -1 || (d > 0 && d % 12 == 1))
             return 1;
     }
     return 0;
+}
+
+static int rubs(int n)
+{
+    if (hymn_on())                              /* the hymn's notes are chosen by hand */
+        return 0;
+    return grinds(n);
 }
 
 static int sweet(int n)                         /* n, or the nearest tone of the chord that sits well */
@@ -828,7 +882,9 @@ static int bell_note(int l, int off)            /* a loop slot's note, from the 
     int d = deg + off, oct = d / nsteps, s = steps[d % nsteps], base, root = par[P_ROOT], n;
     if (hymn_on()) {                            /* long glassy tones, only ever the chord's own */
         int up = l == 0 ? 12 : 0;                /* one of the loops an octave higher: a faint shimmer */
-        n = nearest(LOOP_BASE[l] + 10 + up, chord_pcs[off % chord_nt], LOOP_BASE[l] + 4 + up, LOOP_BASE[l] + 16 + up);
+        n = nearest(LOOP_BASE[l] + 10 + up, chord_pcs[(unsigned)off % (unsigned)chord_nt], LOOP_BASE[l] + 4 + up, LOOP_BASE[l] + 16 + up);
+        if (grinds(n))                          /* just under a pad voice (C# below D): an octave up */
+            n += 12;
         return n + 12 * par[P_BOCT];
     }
     if (par[P_KEYS] == 2) {                     /* glass: a pad voice's own tone, an octave or two up */
@@ -878,10 +934,16 @@ static void chord_colour(void)                  /* the tones recoloured, always 
 static void pad_retarget(void)                  /* the chord's tones to the four voices */
 {
     int from[4], to[4], i;
-    if (hymn_on()) {
-        chord_nt = HYMN[hstate].n;
-        for (i = 0; i < chord_nt; i++)
-            chord_pcs[i] = (par[P_ROOT] + HYMN[hstate].pc[i]) % 12;
+    if (hymn_on()) {                            /* the written chord: what may sound over it, root first */
+        uint32_t m = HYMN[hstate].tones & HYMN[hstate].sing;
+        chord_nt = 0;
+        for (i = 0; i < 12; i++) {
+            int r = (HYMN[hstate].root + i) % 12;
+            if (m >> r & 1u)
+                chord_pcs[chord_nt++] = (par[P_ROOT] + r) % 12;
+        }
+        for (i = chord_nt; i < 5; i++)
+            chord_pcs[i] = chord_pcs[i % chord_nt];
         deg = 0;
     } else {
         chord_nt = en_chord_tones(pool, par[P_ROOT], deg, chord_pcs);
@@ -889,8 +951,9 @@ static void pad_retarget(void)                  /* the chord's tones to the four
     }
     for (i = 0; i < EN_NPAD; i++)
         from[i] = (int)(pad[i].target + 0.5f);
-    en_voice_lead(from, chord_pcs, chord_nt, to, 48, 77);
-    if (hymn_on()) {                            /* set by hand: open, no two voices a semitone apart */
+    if (!hymn_on()) {
+        en_voice_lead(from, chord_pcs, chord_nt, to, 48, 77);
+    } else {
         int base = 62 - ((62 - par[P_ROOT]) % 12 + 12) % 12;
         for (i = 0; i < EN_NPAD; i++)
             to[i] = base + HYMN[hstate].at[i];
@@ -899,8 +962,9 @@ static void pad_retarget(void)                  /* the chord's tones to the four
         pad[i].target = (float)to[i];
         en_chord[i] = (uint8_t)to[i];
     }
-    en_chord_root = (uint8_t)chord_pcs[0];
-    en_chord_n = (uint8_t)chord_nt;
+    en_chord_root = (uint8_t)(hymn_on() ? (par[P_ROOT] + HYMN[hstate].root) % 12 : chord_pcs[0]);
+    en_chord_n = (uint8_t)(chord_nt > 4 ? 4 : chord_nt);
+    chord_label(hymn_on());
 }
 
 static void bass_to(int pc)
@@ -927,8 +991,8 @@ static uint8_t change_pending, fifth_done;
 static void drift_reset(void)
 {
     drift_total = drift_secs(par[P_DRIFT]) * (0.7f + 0.6f * frand()) * EN_SR;
-    if (hymn_on())                              /* shorter and uneven; the suspension passes sooner */
-        drift_total *= hstate == H_SUS4 ? 0.45f : 0.75f;
+    if (hymn_on())                              /* shorter and nearly even; each chord its own length */
+        drift_total = drift_secs(par[P_DRIFT]) * (0.64f + 0.12f * frand()) * (float)HYMN[hstate].len * (0.01f * EN_SR);
     drift_left = drift_total;
     fifth_done = 0;
 }
@@ -991,12 +1055,10 @@ static void chord_change(void)
     float r;
     if (hymn_on()) {
         int pc;
-        hymn_step();
+        hstate = (hstate + 1) % H_N;
         pad_retarget();
         pad_leave();
         pc = bass_home();
-        if (hstate == H_LIFT && frand() < 0.3f)  /* now and then the pedal gives way, for the lift */
-            pc = chord_pcs[0];
         bass_to(pc);
         bass.rest = 0;
         {
@@ -1354,7 +1416,7 @@ static void hymn_lead(void)
             return;
         }
         lead.left = 3 + irand(4);
-        lead.idx = hymn_near(2 + irand(6));
+        lead.idx = hymn_near((hstate >= H_CLIMAX && hstate < H_OUTRO ? 4 : 2) + irand(6));
     } else if (lead.left > 0) {
         r = frand();
         lead.idx += r < 0.34f ? -1 : r < 0.62f ? 1 : r < 0.76f ? -2 : r < 0.9f ? 2 : r < 0.95f ? -3 : 3;
@@ -1398,9 +1460,8 @@ static uint32_t key_mask(void)                  /* the pitch classes a key sound
     if (hymn_on()) {                            /* what sits well over this chord, and the chord itself */
         m = HYMN[hstate].sing;
         m = ((m << r) | (m >> (12u - r))) & 0xFFFu;
-        for (i = 0; i < chord_nt; i++)
-            m |= 1u << chord_pcs[i];
-        return m;
+        i = HYMN[hstate].tones;
+        return m | (((((uint32_t)i << r) | ((uint32_t)i >> (12u - r)))) & 0xFFFu);
     }
     return ((pool << r) | (pool >> (12u - r))) & 0xFFFu;
 }
@@ -1929,8 +1990,8 @@ static void regrow(void)                        /* a new piece: fresh loops, hom
 {
     int l;
     prog_pos = 0;
-    hstate = H_SUS2;
-    hopen = hymn_on() ? HYMN[H_SUS2].open : 0.0f;
+    hstate = 0;
+    hopen = hymn_on() ? hymn_open() : 0.0f;
     for (l = 0; l < EN_NLOOP; l++) {
         loop_regrow(l);
         loop_rest[l] = 0;
@@ -3409,7 +3470,7 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
     int i;
     mods_step(n);
     heads_step(n);
-    hopen += ((hymn_on() ? HYMN[hstate].open : 0.0f) - hopen) * (float)n * (1.0f / (3.5f * EN_SR));
+    hopen += ((hymn_on() ? hymn_open() : 0.0f) - hopen) * (float)n * (1.0f / (3.5f * EN_SR));
     lead_step(n);
     if (arc_left <= n) {
         float r = frand() * 2.0f - 1.0f;
@@ -3429,7 +3490,7 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
         drift_left -= (float)n;
         if (!fifth_done && drift_left < 0.5f * drift_total) {
             fifth_done = 1;                      /* halfway: the bass may lean on the fifth */
-            if (frand() < (float)par[P_FIFTH] * 0.01f && chord_nt >= 3)
+            if (!hymn_on() && frand() < (float)par[P_FIFTH] * 0.01f && chord_nt >= 3)
                 bass_to(chord_pcs[2]);
         }
         if (drift_left <= 0.0f)

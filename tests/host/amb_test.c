@@ -305,6 +305,43 @@ int main(void)
         en_play(1);
     }
 
+    /* the hymn (Tears): a written form, in order and round again, with its slash basses; Root transposes it */
+    {
+        static const char *const FORM[17] = {"Dsus2", "Dmaj9", "Bm7/D", "Gmaj7#11/D", "Dmaj7/F#", "Gmaj9", "Asus4",
+                                             "Aadd9", "Bm9", "Em9", "F#m7", "Gmaj7#11", "Asus4", "Bm7/D", "Dsus2",
+                                             "D5", "Dsus2"};
+        int16_t par[P_NPARAMS];
+        uint16_t pool;
+        int p, k, j;
+        en_init();
+        en_piece(6, par, &pool);
+        for (p = 0; p < P_NPARAMS; p++)
+            en_set(p, par[p]);
+        en_pool(pool);
+        en_regrow();
+        en_play(1);
+        run(0.5f);
+        for (k = 0; k < 17; k++) {
+            CHECK(!strcmp(en_chord_label(), FORM[k]), "hymn chord %d: %s, not %s", k, en_chord_label(), FORM[k]);
+            if (k == 15)
+                for (j = 0; j < 4; j++)
+                    CHECK(en_chord[j] % 12 == 2 || en_chord[j] % 12 == 9, "D5 has only D and A: %d", en_chord[j]);
+            en_next();                          /* taken at the next bar (4.6 s here) */
+            run(4.7f);
+        }
+        en_set(P_ROOT, 4);
+        run(0.5f);
+        en_regrow();
+        run(0.5f);
+        CHECK(!strcmp(en_chord_label(), "Esus2"), "hymn in E: %s", en_chord_label());
+        en_set(P_STYLE, 0);
+        en_next();
+        run(6.0f);
+        CHECK(!*en_chord_label(), "no written chord without the hymn: %s", en_chord_label());
+        en_init();
+        en_play(1);
+    }
+
     /* stop: the tails die away */
     for (i = 0; i < P_NPARAMS; i++)
         en_set(i, en_param_info(i)->def);

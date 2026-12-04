@@ -160,12 +160,15 @@ const $ = (id) => document.getElementById(id);
 const SPOKEN_NOTE = { "C#": "C sharp", "Eb": "E flat", "F#": "F sharp", "Ab": "A flat", "Bb": "B flat" };
 const CHORD_Q = { "": "major", m: "minor", 7: "7", M7: "major 7", m7: "minor 7", 6: "6", m6: "minor 6", add9: "add 9",
                   madd9: "minor add 9", aug: "augmented", dim: "diminished", dim7: "diminished 7", m7b5: "half diminished",
-                  mM7: "minor major 7", sus2: "suspended 2", sus4: "suspended 4", "7sus4": "7 suspended 4", 5: "5" };
+                  mM7: "minor major 7", sus2: "suspended 2", sus4: "suspended 4", "7sus4": "7 suspended 4", 5: "5",
+                  maj7: "major 7", maj9: "major 9", "maj7#11": "major 7 sharp 11", m9: "minor 9" };
 const MODE_WORDS = { "Mixolyd.": "Mixolydian", "Pent maj": "pentatonic major", "Pent min": "pentatonic minor" };
 const sayNote = (n) => SPOKEN_NOTE[n] || n;
 function sayChord(name) {
   const m = /^([A-G][#b]?)(.*)$/.exec(name);
-  return m ? `${sayNote(m[1])} ${CHORD_Q[m[2]] ?? m[2]}` : name;
+  if (!m) return name;
+  const [q, under] = m[2].split("/");
+  return `${sayNote(m[1])} ${CHORD_Q[q] ?? q}${under ? ` over ${sayNote(under)}` : ""}`;
 }
 // the polite live region: the newest news replaces what has not been read yet; the same words twice in a row
 // are not read again by some screen readers, so the text alternates with a trailing space

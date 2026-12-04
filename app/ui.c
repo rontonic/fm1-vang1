@@ -856,6 +856,13 @@ static void polar(int32_t cx, int32_t cy, float r, int i, int n, int32_t *x, int
 static const char *chord_now(char *nm)          /* the chord's name, as the garden shows it ("Em7") */
 {
     int pcs[EN_NPAD + 1], k;
+    const char *w = en_chord_label();           /* a written chord names itself */
+    if (*w) {
+        for (k = 0; k < 15 && w[k]; k++)
+            nm[k] = w[k];
+        nm[k] = 0;
+        return nm;
+    }
     pcs[0] = en_chord_root;
     for (k = 0; k < EN_NPAD; k++)
         pcs[k + 1] = en_chord[k] % 12;
@@ -898,9 +905,20 @@ static void draw_ring(void)
             cv_disc(x, y, 1, K_LINE);
     }
     {   /* the chord's name, in the middle */
-        char nm[16];
+        char nm[16], *under = nm;
         chord_now(nm);
-        if (text_w(&FONT_B, nm) <= 38)
+        while (*under && *under != '/')
+            under++;
+        if (*under) {                           /* a slash chord: the bass on a line of its own */
+            char bs[8];
+            int k;
+            for (k = 0; k < 7 && under[k]; k++)
+                bs[k] = under[k];
+            bs[k] = 0;
+            *under = 0;
+            text_c(CX, CY - 11, &FONT_XS, nm, en_frozen ? K_FROST : K_TEXT);
+            text_c(CX, CY - 1, &FONT_XS, bs, en_frozen ? K_FROST : K_TEXT);
+        } else if (text_w(&FONT_B, nm) <= 38)
             text_c(CX, CY - 8, &FONT_B, nm, en_frozen ? K_FROST : K_TEXT);
         else
             text_c(CX, CY - 6, &FONT_XS, nm, en_frozen ? K_FROST : K_TEXT);
@@ -1163,7 +1181,8 @@ static const char *const CHORD_Q[][2] = {
     {"", "major"}, {"m", "minor"}, {"7", "7"}, {"M7", "major 7"}, {"m7", "minor 7"}, {"6", "6"},
     {"m6", "minor 6"}, {"add9", "add 9"}, {"madd9", "minor add 9"}, {"aug", "augmented"}, {"dim", "diminished"},
     {"dim7", "diminished 7"}, {"m7b5", "half diminished"}, {"mM7", "minor major 7"}, {"sus2", "suspended 2"},
-    {"sus4", "suspended 4"}, {"7sus4", "7 suspended 4"}, {"5", "5"},
+    {"sus4", "suspended 4"}, {"7sus4", "7 suspended 4"}, {"5", "5"}, {"maj7", "major 7"}, {"maj9", "major 9"},
+    {"maj7#11", "major 7 sharp 11"}, {"m9", "minor 9"},
 };
 #define NCHORD_Q (sizeof CHORD_Q / sizeof CHORD_Q[0])
 
@@ -1221,17 +1240,26 @@ static void sp_knob(int view, int i)           /* "Swell 60": the name the page 
     sp_value(VIEW_KNOB[view][i]);
 }
 
-static void sp_chord_q(int root, const char *q)   /* "E minor 7" */
+static void sp_chord_q(int root, const char *q)   /* "E minor 7", "B minor 7 over D" */
 {
     uint32_t i;
+    int n = 0;
+    char head[10];
+    const char *under = q;
+    while (*under && *under != '/')
+        under++;
+    while (q + n < under && n < 9)
+        head[n] = q[n], n++;
+    head[n] = 0;
     sp_cat(EN_NOTE_NAME[root % 12]);
     sp_cat(" ");
-    for (i = 0; i < NCHORD_Q; i++)
-        if (sp_same(q, CHORD_Q[i][0])) {
-            sp_cat(CHORD_Q[i][1]);
-            return;
-        }
-    sp_cat(q);
+    for (i = 0; i < NCHORD_Q && !sp_same(head, CHORD_Q[i][0]); i++)
+        ;
+    sp_cat(i < NCHORD_Q ? CHORD_Q[i][1] : head);
+    if (*under) {
+        sp_cat(" over ");
+        sp_cat(under + 1);
+    }
 }
 static void sp_chord(void)                     /* the chord in the middle of the garden */
 {
