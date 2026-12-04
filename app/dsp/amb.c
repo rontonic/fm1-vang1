@@ -48,7 +48,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Mode", 0, EN_NMODES - 1, 1}, {"Lead oct", -2, 2, 0}, {"Pad tone", 0, 4, 0},
     {"Bass oct", -1, 1, 0},   {"Glide", 0, 100, 20},    {"Fifth", 0, 100, 35},
     {"City", 0, 100, 5},      {"Rain", 0, 100, 20},
-    {"Machine", 0, 100, 10},  {"Voice", 0, 2, 0},     {"Keys", 0, 2, 0},
+    {"Machine", 0, 100, 10},  {"Voice", 0, 2, 0},     {"Keys", 0, 3, 0},
     {"Style", 0, 1, 0},
 };
 const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PARAMS[i] : &PARAMS[0]; }
@@ -67,7 +67,7 @@ static const struct {
     {"Neon",        {52, 55, 55, 35, 35, 40, 30, 0, 30, 0, 60, 75, 68, 30, 30, 55, 0, 1, 96, 9, 1, 0, 2, 0, 0, 45, 20, 40, 0, 0, 2, 0}},
     {"Implants",    {45, 30, 55, 35, 20, 5, 8, 0, 40, 3, 70, 85, 35, 65, 30, 70, 0, 1, 64, 7, 5, 0, 3, 0, 0, 45, 75, 30, 55, 0, 0, 0}},
     {"Replicant",   {60, 45, 52, 30, 20, 30, 35, 0, 70, 4, 75, 97, 12, 85, 12, 85, 0, 1, 50, 4, 2, -1, 3, -1, 0, 15, 0, 0, 0, 0, 0, 0}},
-    {"Tears",       {55, 72, 40, 25, 22, 15, 0, 0, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 4, 0, 25, 0, 0, 40, 0, 2, 1, 1}},
+    {"Tears",       {55, 72, 40, 25, 22, 15, 0, 0, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 4, 0, 25, 0, 0, 40, 0, 2, 3, 1}},
     {"Orion",       {55, 55, 60, 45, 35, 60, 15, 0, 45, 3, 70, 88, 38, 60, 30, 95, 0, 1, 52, 1, 2, 0, 0, -1, 0, 55, 10, 35, 25, 0, 0, 0}},
 };
 
@@ -117,7 +117,7 @@ void en_param_text(int i, int v, char *b)
     else if (i == P_LEADVOICE)
         s = v == 2 ? "Ribbon" : v ? "Sax" : "Synth";
     else if (i == P_KEYS)
-        s = v == 2 ? "Glass" : v ? "Soft" : "Crisp";
+        s = v == 3 ? "Celesta" : v == 2 ? "Glass" : v ? "Soft" : "Crisp";
     else if (i == P_STYLE)
         s = v ? "Hymn" : "Free";
     else if (i == P_MODE)
@@ -715,9 +715,12 @@ static float bass_vol, glide_k = 1.0f / (0.25f * EN_SR);      /* glide_k: 1 / th
 /* ------------------------------------------------------------------ keys --- */
 /* The loops play a soft electric piano: FM at the carrier's pitch, with a short tine above. */
 #define NBELL 6
+#define KEYS_CELESTA 3
 typedef struct {
     float cph, mph, cinc, minc, amp, adec, idx, idec, att, gl, gr, tine;
     float dph, dinc, arate;                     /* soft keys: a second tone a few cents off; the attack */
+    float hk, rs, es;                           /* the 7th partial's share; the sends to the room and the echo */
+    float ma, mrate;                            /* the modulator's own attack: 0..1 and how fast */
     int32_t wait;
     uint8_t on, note, loop;
 } bell_t;
@@ -1192,8 +1195,9 @@ static void chord_change(void)
         bass.rest = 0;
         {
             int i;
-            for (i = 0; i < NBELL; i++)          /* the old chord's keys die away */
-                bell[i].adec = fm_minf(bell[i].adec, fm_expf(-6.9f / (1.4f * EN_SR)));
+            for (i = 0; i < NBELL; i++)          /* the old chord's keys die away; a celesta note that */
+                if (!(bell[i].mrate > 0.0f && hymn_sings((bell[i].note - par[P_ROOT] + 120) % 12)))   /* fits rings on */
+                    bell[i].adec = fm_minf(bell[i].adec, fm_expf(-6.9f / (1.4f * EN_SR)));
         }
         if (lead.gate && !player.n && !hymn_sings((lead.midi_note - par[P_ROOT] + 120) % 12)) {
             lead_off();
@@ -1350,6 +1354,11 @@ static void bell_voice(int l, int n, float vel, int32_t wait)
     v->tine = (0.3f + 0.4f * btone)              /* the hammer on the tine: bright and short, */
             * fm_clampf(1.0f - (float)(n - 72) * 0.04f, 0.25f, 1.0f);     /* gentler up high */
     v->arate = 0.02f + 0.02f * btone;           /* the strike: ~4 ms */
+    v->hk = 0.6f;
+    v->rs = 0.45f;
+    v->es = 0.5f;
+    v->ma = 1.0f;
+    v->mrate = 0.0f;
     v->dph = 0.0f;
     v->dinc = 0.0f;
     if (par[P_KEYS]) {                          /* soft: little bark or hammer, a slower touch, longer, */
@@ -1383,12 +1392,61 @@ static void bell_voice(int l, int n, float vel, int32_t wait)
     midi(0x91, (uint32_t)n, (uint32_t)(vel * 110.0f));
 }
 
+/* the celesta: a soft felt hammer on something of glass and metal. Two FM operators, the modulator at 3.5
+ * times the carrier: it comes in over some 10 ms and is gone in a few tenths, leaving a pure sine to ring
+ * for seconds. Much of it goes to the echo and the room */
+static void celesta_voice(int n, float vel, int32_t wait)
+{
+    int i, best = 0, l = irand(EN_NLOOP);
+    float lo = 9.0f, t60, p;
+    bell_t *v;
+    for (i = 0; i < NBELL; i++) {
+        float a = bell[i].on ? bell[i].amp : -1.0f;
+        if (a < lo) {
+            lo = a;
+            best = i;
+        }
+    }
+    v = &bell[best];
+    if (v->on)
+        midi(0x81, v->note, 0);
+    v->on = 1;
+    v->note = (uint8_t)n;
+    v->loop = (uint8_t)l;
+    v->cph = v->mph = v->dph = 0.0f;
+    v->cinc = mtof((float)n) * (1.0f / EN_SR);
+    v->minc = 3.5f * v->cinc;
+    v->dinc = v->tine = v->hk = 0.0f;
+    v->amp = 1.15f * vel * fm_clampf(1.0f - (float)(n - 80) * 0.022f, 0.6f, 1.1f);   /* the top ones softer */
+    t60 = fm_clampf(5.6f - (float)(n - 74) * 0.12f, 3.0f, 6.0f);
+    v->adec = fm_expf(-6.9f / (t60 * EN_SR));
+    v->att = 0.0f;
+    v->arate = 1.0f / (0.0018f * EN_SR);        /* in within about 5 ms */
+    v->ma = 0.0f;
+    v->mrate = 1.0f / (0.0045f * EN_SR);        /* the overtones a little behind: about 10 ms */
+    v->idx = (0.45f + 1.2f * btone) * (0.6f + 0.4f * vel) * fm_clampf(1.0f - (float)(n - 81) * 0.035f, 0.5f, 1.0f)
+             * (1.0f / FM_TWO_PI);
+    v->idec = fm_expf(-1.0f / (0.1f * EN_SR));  /* a few tenths of a second */
+    v->rs = 0.9f;
+    v->es = 5.0f;
+    p = (1.6f * frand() - 0.8f + 1.0f) * (FM_PI / 4.0f);
+    v->gl = fm_cosf(p);
+    v->gr = fm_sinf(p);
+    v->wait = wait;
+    en_loop_glow[l] = 1.0f;
+    midi(0x91, (uint32_t)n, (uint32_t)(vel * 110.0f));
+}
+
 static void bell_ring(int l, int slot)
 {
+    if (par[P_KEYS] == KEYS_CELESTA)            /* the celesta keeps its own, irregular time */
+        return;
+    {
     int n = bell_note(l, loop_note[l][slot]);
     float vel = (float)loop_vel[l][slot] * 0.01f;
     int32_t wait = irand(2600);                 /* a human hand: up to 60 ms late */
     bell_voice(l, n, vel, wait);
+    }
 }
 
 /* ------------------------------------------------------------- the lead --- */
@@ -1675,6 +1733,51 @@ static void player_clear(void)
 {
     player.n = 0;
     player.wait = 0.0f;
+}
+
+/* the celesta's glints: sparse and uneven, now one note, now two or three close together, from the D above
+ * the C over middle C to the B nearly two octaves up. Only tones that sit well over the chord of the moment */
+static float cel_wait = 3.0f;
+static int cel_left, cel_last;
+static int celesta_fits(int n)
+{
+    if (grinds(n))
+        return 0;
+    if (hymn_on())
+        return hymn_sings((n - par[P_ROOT] + 120) % 12);
+    return in_chord(n);
+}
+
+static void celesta_step(uint32_t k)
+{
+    float dens = (float)par[P_DENSITY] * 0.01f, u;
+    int try_, n = 0;
+    if (par[P_KEYS] != KEYS_CELESTA || !en_playing || !nsteps || !par[P_BELLS] || !par[P_DENSITY])
+        return;
+    cel_wait -= (float)k * (1.0f / EN_SR);
+    if (cel_wait > 0.0f)
+        return;
+    for (try_ = 0; try_ < 24; try_++) {
+        if (cel_left > 0 && cel_last) {         /* in a cluster: near the last one */
+            n = cel_last + irand(15) - 7;
+        } else {                                /* mostly the lower part of the range */
+            u = frand();
+            n = 74 + (int)(u * u * 12.0f + frand() * 10.0f);
+        }
+        if (n >= 74 && n <= 95 && n != cel_last && celesta_fits(n))
+            break;
+    }
+    if (try_ < 24) {
+        celesta_voice(n + (par[P_BOCT] < 0 ? -12 : 0), 0.45f + 0.4f * frand() - (cel_left > 0 ? 0.1f : 0.0f), 0);
+        cel_last = n;
+    }
+    if (cel_left > 0) {
+        cel_left--;
+    } else {
+        u = frand();
+        cel_left = u < 0.68f ? 0 : u < 0.9f ? 1 : 2;
+    }
+    cel_wait = cel_left > 0 ? 0.18f + 0.45f * frand() : (4.0f + 6.0f * frand()) * (1.25f - dens);
 }
 
 static void lead_step(uint32_t n)               /* once a chunk: the phrases */
@@ -2133,6 +2236,8 @@ static void regrow(void)                        /* a new piece: fresh loops, hom
     player_clear();
     lead_off();
     lead.timer = 6.0f;
+    cel_wait = 3.0f;
+    cel_left = cel_last = 0;
     bass.rest = 0;
     en_pulse_rest = 0;
     colour = 1;
@@ -2277,6 +2382,8 @@ void en_init(void)
     lead.bend_at = lead.bend_len = lead.vd = lead.fall = 0.0f;
     lead.rest = 2;
     lead.timer = 6.0f;
+    cel_wait = 3.0f;
+    cel_left = cel_last = 0;
     for (i = 0; i < P_NPARAMS; i++)
         apply(i, PARAMS[i].def);
     pool_set(EN_MODE_POOL[par[P_MODE]]);
@@ -2720,10 +2827,12 @@ EN_RAM static void bell_run(bell_t *v, uint32_t j, uint32_t n, float g)
 {
     float cph = v->cph, mph = v->mph, amp = v->amp, idx = v->idx, att = v->att, tine = v->tine, dph = v->dph;
     const float arate = v->arate, dinc = v->dinc, dmix = dinc > 0.0f ? 0.6f : 0.0f;
+    const float hk = v->hk, rs = v->rs, es = v->es, mrate = v->mrate;
+    float ma = v->ma;
         for (; j < n; j++) {
-            float m = sine(mph) * idx, x;
+            float m = sine(mph) * idx * ma, x;
             float p = cph + m + 4.0f;            /* + 4 turns: positive for the table */
-            x = (sine(p) + dmix * sine(dph) + (0.6f * idx + 0.35f * tine) * sine(7.0f * cph) + 0.5f * tine * sine(3.0f * cph)) *
+            x = (sine(p) + dmix * sine(dph) + (hk * idx + 0.35f * tine) * sine(7.0f * cph) + 0.5f * tine * sine(3.0f * cph)) *
                 amp * att * g;
             dph += dinc;
             if (dph >= 1.0f)
@@ -2731,8 +2840,9 @@ EN_RAM static void bell_run(bell_t *v, uint32_t j, uint32_t n, float g)
             tine *= 0.99972f;                    /* gone in a few tenths of a second */
             mixl[j] += x * v->gl;
             mixr[j] += x * v->gr;
-            rsend[j] += x * 0.45f;
-            esend[j] += x * 0.5f;
+            rsend[j] += x * rs;
+            esend[j] += x * es;
+            ma += (1.0f - ma) * mrate;
             cph += v->cinc;
             mph += v->minc;
             if (cph >= 1.0f)
@@ -2749,6 +2859,7 @@ EN_RAM static void bell_run(bell_t *v, uint32_t j, uint32_t n, float g)
     v->amp = amp;
     v->idx = idx;
     v->att = att;
+    v->ma = ma;
     v->tine = fm_flush(tine);
 }
 
@@ -3795,6 +3906,7 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
     heads_step(n);
     hopen += ((hymn_on() ? hymn_open() : 0.0f) - hopen) * (float)n * (1.0f / (3.5f * EN_SR));
     lead_step(n);
+    celesta_step(n);
     if (arc_left <= n) {
         float r = frand() * 2.0f - 1.0f;
         arc_tgt = r * (0.6f + 0.4f * frand()) + (r > 0.0f ? 0.25f : -0.25f);   /* away from the middle */

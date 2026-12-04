@@ -15,7 +15,7 @@ can play a lead over it.
 - Eight new pieces: Los Angeles, Off-World, Pyramid, Neon, Implants, Replicant, Tears and Orion.
 - Tears follows a fixed chord form (intro, theme, climax, outro); the other pieces are generative.
 - Five pad instruments: Brass, Pad, Strings, Choir and Velvet (two layered FM pairs; the default on Tears).
-- Electric-piano and glass bell voices, a synth, reed-like or ribbon (FM) lead, and chord changes that cross over slowly.
+- Electric-piano, glass and celesta voices, a synth, reed-like or ribbon (FM) lead, and chord changes that cross over slowly.
 - Ambience layers: rain, city, a passing train and machine-room sounds.
 - The heaviest audio loops run from RAM on the FM-1 (`.app_ram`) to keep the CPU load down.
 

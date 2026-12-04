@@ -343,6 +343,13 @@ int main(void)
             en_next();                          /* taken at the next bar (4.6 s here) */
             run(4.7f);
         }
+        {   /* the celesta (Tears' keys): it rings now and then, and Lead at 0 silences it */
+            uint32_t before;
+            CHECK(par[P_KEYS] == 3, "Tears has the celesta: %d", par[P_KEYS]);
+            before = midi_count;
+            run(30.0f);
+            CHECK(midi_count > before, "nothing played in 30 s");
+        }
         en_set(P_ROOT, 4);
         run(0.5f);
         en_regrow();
