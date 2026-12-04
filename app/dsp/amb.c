@@ -45,11 +45,11 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Echo", 0, 100, 45},     {"Echo time", 0, 5, 3},   {"Reverb", 0, 100, 65},   {"Size", 0, 100, 80},
     {"Bright", 0, 100, 40},   {"Swell", 0, 100, 60},    {"Lead tone", 0, 100, 50}, {"Motion", 0, 100, 50},
     {"Tune", -50, 50, 0},     {"MIDI out", 0, 1, 1},    {"Tempo", 30, 120, 72},   {"Root", 0, 11, 2},
-    {"Mode", 0, EN_NMODES - 1, 1}, {"Lead oct", -2, 2, 0}, {"Pad tone", 0, 5, 0},
+    {"Mode", 0, EN_NMODES - 1, 1}, {"Lead oct", -2, 2, 0}, {"Pad tone", 0, 6, 0},
     {"Bass oct", -1, 1, 0},   {"Glide", 0, 100, 20},    {"Fifth", 0, 100, 35},
     {"City", 0, 100, 5},      {"Rain", 0, 100, 20},
     {"Machine", 0, 100, 10},  {"Voice", 0, 2, 0},     {"Keys", 0, 3, 0},
-    {"Style", 0, 1, 0},        {"Celesta", 0, 100, 50},
+    {"Style", 0, 2, 0},        {"Celesta", 0, 100, 50},
 };
 const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PARAMS[i] : &PARAMS[0]; }
 
@@ -61,7 +61,7 @@ static const struct {
     const char *name;
     int8_t v[P_NPARAMS];
 } PIECES[EN_NPIECES] = {
-    {"Los Angeles", {60, 65, 45, 25, 40, 35, 12, 0, 45, 3, 65, 80, 40, 50, 35, 50, 0, 1, 72, 2, 1, 0, 0, 0, 0, 35, 5, 20, 10, 1, 1, 0, 50}},
+    {"Los Angeles", {60, 65, 55, 25, 40, 35, 12, 0, 45, 3, 68, 88, 40, 50, 35, 50, 0, 1, 72, 2, 1, 0, 6, 0, 0, 0, 5, 20, 10, 1, 1, 2, 50}},
     {"Off-World",   {40, 80, 15, 35, 30, 25, 30, 0, 65, 4, 80, 92, 22, 70, 8, 35, 0, 1, 60, 0, 5, -1, 1, 0, 0, 0, 15, 0, 0, 0, 0, 0, 50}},
     {"Pyramid",     {65, 0, 45, 25, 20, 20, 15, 0, 25, 5, 80, 90, 70, 45, 25, 55, 0, 1, 56, 5, 3, 0, 2, -1, 0, 25, 0, 0, 0, 0, 0, 0, 50}},
     {"Neon",        {52, 55, 55, 35, 35, 40, 30, 0, 30, 0, 60, 75, 68, 30, 30, 55, 0, 1, 96, 9, 1, 0, 5, 0, 0, 45, 20, 40, 0, 0, 2, 0, 50}},
@@ -113,13 +113,13 @@ void en_param_text(int i, int v, char *b)
     else if (i == P_MIDI)
         s = ONOFF[v ? 1 : 0];
     else if (i == P_PADTONE)
-        s = v == 5 ? "Hollow" : v == 4 ? "Velvet" : v == 3 ? "Choir" : v == 2 ? "Strings" : v ? "Pad" : "Brass";
+        s = v == 6 ? "Iron" : v == 5 ? "Hollow" : v == 4 ? "Velvet" : v == 3 ? "Choir" : v == 2 ? "Strings" : v ? "Pad" : "Brass";
     else if (i == P_LEADVOICE)
         s = v == 2 ? "Ribbon" : v ? "Sax" : "Synth";
     else if (i == P_KEYS)
         s = v == 3 ? "Celesta" : v == 2 ? "Glass" : v ? "Soft" : "Crisp";
     else if (i == P_STYLE)
-        s = v ? "Hymn" : "Free";
+        s = v == 2 ? "Monument" : v ? "Hymn" : "Free";
     else if (i == P_MODE)
         s = EN_MODE_NAME[(unsigned)v < EN_NMODES ? v : 0];
     else if (i == P_ROOT)
@@ -427,10 +427,11 @@ typedef struct {
     float on, ix, sub, fade;                    /* Velvet: seconds on this note; the FM index's envelope; the
                                                  * share of the sine an octave down; a tail's fade, per second */
     uint8_t voices;                             /* this breath's colour: 0 Brass, 1 Pad, 2 Strings, 3 Choir,
-                                                 * 4 Velvet, 5 Hollow */
+                                                 * 4 Velvet, 5 Hollow, 6 Iron */
 } pad_t;
 #define VELVET 4
 #define HOLLOW 5
+#define IRON 6
 static float hsweep;                            /* Hollow: its filters' slow sweep, 0..1 */
 static uint32_t noise = 22222u;
 static inline float white(void)
@@ -471,7 +472,11 @@ static void svf_coefs(float *c, float f, float k)
 static void midi(uint32_t st, uint32_t d1, uint32_t d2);
 static float hopen;                             /* the hymn's brass (below) */
 static int hymn_on(void);
+static int tears_on(void);
 static int grinds(int n);
+/* Iron: seconds to the top of its swell; the upper voices a little behind, as a section's players are */
+static float iron_att(int i) { return (1.5f + 0.02f * swell) * (0.85f + 0.1f * (float)i); }
+
 static void pad_breathe(pad_t *v, int i)        /* a new breath: its length, its strength, its note */
 {
     float secs = (4.0f + 0.12f * swell) * BREATH[i] * (0.85f + 0.3f * frand());
@@ -479,7 +484,8 @@ static void pad_breathe(pad_t *v, int i)        /* a new breath: its length, its
     v->peak = 0.6f + 0.4f * frand();
     if (v->amp < 0.002f || v->hand)
         v->pk = v->peak;
-    if (par[P_PADTONE] == VELVET && (v->voices != VELVET || v->midi_note != (uint8_t)v->target)) {
+    if ((par[P_PADTONE] == VELVET || par[P_PADTONE] == IRON)
+        && (v->voices != par[P_PADTONE] || v->midi_note != (uint8_t)v->target)) {
         v->on = 0.0f;                           /* a new note: from dark and soft, in a new place */
         v->ix = 0.1f;
         v->pan = PAD_PAN[i] + 0.5f * (frand() - 0.5f);
@@ -528,6 +534,26 @@ static void pad_leave(void)
     int i;
     for (i = 0; i < EN_NPAD; i++) {
         pad_t *v = &pad[i];
+        if (par[P_PADTONE] == IRON && en_playing && !v->hand && (v->voices == IRON || v->amp <= 0.002f)) {
+            if (v->amp > 0.002f) {                          /* a new blast on every chord: the old one */
+                if (tail[i].amp >= 0.003f) {                /* releases under it, some five seconds */
+                    v->hand = 1;
+                    continue;
+                }
+                pad_copy(&tail[i], v);
+                tail[i].hand = 3;
+                tail[i].rate = 0.0f;
+                tail[i].fade = grinds(v->midi_note) ? 1.0f / 2.0f : 1.0f / 5.5f;
+            }
+            v->amp = 0.0f;
+            v->hf = 1.0f;
+            v->t = 0.24f;
+            if (v->midi_note)
+                midi(0x80, v->midi_note, 0);
+            v->midi_note = 0;                               /* so that it swells anew, even on the same tone */
+            pad_breathe(v, i);
+            continue;
+        }
         if (par[P_PADTONE] == VELVET && v->voices == VELVET && !v->hand && en_playing && v->amp > 0.002f) {
             if ((float)v->midi_note == v->target) {         /* a shared tone stays; if it was sinking, */
                 if (v->t > 0.55f)                           /* it turns and swells again from there */
@@ -597,9 +623,44 @@ static void velvet_coefs(pad_t *v, float f, float n)
     v->inc[1] = f * 1.0023f * (1.0f / EN_SR);
 }
 
+/* Iron: a cold brass section by FM. A 1 : 1 pair whose modulator feeds back on itself, towards a saw, and
+ * a hollow 1 : 2 pair whose modulator slowly shifts its phase, as a pulse wave changing its width. The
+ * index is the swell: from a dark hollow rumble to a saturated blast, and slowly shut again */
+static void iron_coefs(pad_t *v, float f, float n, int i)
+{
+    float att = iron_att(i), u, tgt, tau = 0.12f, open, idx;
+    v->on += PAD_DT;
+    if (v->hand == 1 || v->hand == 3) {
+        tgt = 0.0f;
+        tau = 3.5f;
+    } else if (v->on < att) {
+        u = v->on / att;
+        tgt = u * u * (3.0f - 2.0f * u);
+    } else {                                    /* off the top, down to a held tone */
+        tgt = 0.5f + 0.5f * fm_expf(-(v->on - att) / 4.0f);
+    }
+    v->ix += (tgt - v->ix) * (PAD_DT / tau);
+    open = fm_clampf(hopen, -0.5f, 1.0f);
+    idx = 0.12f + v->ix * v->ix * (0.75f + 0.9f * bright * 0.01f + (open > 0.0f ? 1.9f : 0.7f) * open + 0.15f * arcm)
+          * (0.9f + 0.1f * breath(v->t));
+    idx *= fm_clampf(1.0f - (n - 62.0f) * 0.025f, 0.5f, 1.15f);
+    v->c1[0] = idx * (1.0f / FM_TWO_PI);
+    v->c1[1] = idx * 0.8f * (1.0f / FM_TWO_PI);
+    v->c1[2] = 0.04f + v->ix * (0.07f + 0.05f * fm_maxf(open, 0.0f));          /* the feedback, in turns */
+    u = v->on * 0.13f + 0.27f * (float)i;
+    u -= (float)(int)u;
+    v->c2[0] = 0.25f + 0.17f * sine(u);
+    v->inc[0] = f * 0.9965f * (1.0f / EN_SR);
+    v->inc[1] = f * 1.0035f * (1.0f / EN_SR);
+}
+
 static float pad_level_of(const pad_t *v, int hy)  /* where the voice's loudness is heading */
 {
     float u;
+    if (v->voices == IRON) {                    /* the level swells with the index, then holds */
+        u = fm_clampf(v->on / (0.8f * (1.5f + 0.02f * swell)), 0.0f, 1.0f);
+        return u * u * (3.0f - 2.0f * u) * (0.45f + 0.55f * v->ix) * (0.75f + 0.25f * v->pk);
+    }
     if (v->voices == VELVET) {                  /* in over about two seconds, then it stays, gently breathing */
         u = fm_clampf(v->on / (1.0f + 0.016f * swell), 0.0f, 1.0f);
         return u * u * (3.0f - 2.0f * u) * (0.68f + 0.32f * breath(v->t)) * v->pk;
@@ -612,6 +673,11 @@ static float pad_level_of(const pad_t *v, int hy)  /* where the voice's loudness
 static void pad_coefs(pad_t *v, int i)          /* every 32 samples: the breath, pitch, the filter */
 {
     float f, n, vd, det, br, oct, cut;
+    if (en_playing && par[P_PADTONE] == IRON && v->voices != IRON && !v->hand && v->amp < 0.002f) {
+        v->t = 0.24f;                           /* Iron doesn't wait for the voice's own first breath */
+        v->note = v->target;
+        pad_breathe(v, i);
+    }
     if (v->hand == 1) {                         /* out of the old key */
         v->hf -= HAND_STEP * (hymn_on() ? 0.69f : 1.0f);
         if (v->hf <= 0.0f) {
@@ -669,8 +735,12 @@ static void pad_coefs(pad_t *v, int i)          /* every 32 samples: the breath,
         velvet_coefs(v, f, n);
         return;
     }
+    if (v->voices == IRON) {
+        iron_coefs(v, f, n, i);
+        return;
+    }
     det = v->voices == 2 ? 0.0052f : v->voices == HOLLOW ? 0.0034f : v->voices ? 0.0046f : 0.0029f;     /* about +-9, +-8 or +-5 cents */
-    if (hymn_on())
+    if (tears_on())
         det = 0.0017f;                          /* +-3 cents: a slow, calm beating */
     v->inc[0] = f * (1.0f - det) * (1.0f / EN_SR);
     v->inc[1] = f * (1.0f + det) * (1.0f / EN_SR);
@@ -722,6 +792,7 @@ static struct {
     float ph, inc, note, target, amp;
     uint8_t midi_note, rest;                    /* rest: sitting this chord out */
 } bass;
+static float rum[3], rum_amt;                    /* the monument's rumble: filter states, level */
 static float bass_vol, glide_k = 1.0f / (0.25f * EN_SR);      /* glide_k: 1 / the glide's time in samples */
 
 /* ------------------------------------------------------------------ keys --- */
@@ -878,6 +949,10 @@ static float rev_in_gain = 1.0f;                /* falls to 0 while frozen */
 #define T(a) (1u << (a))
 #define D_ T(0)
 #define E_ T(2)
+#define C_ T(10)
+#define F_ T(3)
+#define GS_ T(6)
+#define Bb_ T(8)
 #define FS_ T(4)
 #define G_ T(5)
 #define A_ T(7)
@@ -913,10 +988,21 @@ static const struct {
     {9, "m7", 0, B_ | D_ | FS_ | A_, {-3, 0, 4, 7}, D_ | E_ | FS_ | A_ | B_, -10, 100},
     {0, "sus2", 0, D_ | E_ | A_, {-5, 0, 2, 7}, D_ | E_ | A_ | B_, -30, 100},
     {0, "5", 0, D_ | A_, {-5, 0, 7, 12}, D_ | A_, -45, 140},     /* root and fifth only */
+    /* the monument (Style: Monument), from H_TEARS: a pedal that never moves, dark fifth, the weight of the
+     * flat sixth, the tension of the minor fifth, and the lift of the major second before it falls home */
+    {0, "5", 0, D_ | A_, {-12, -5, 0, 7}, D_ | E_ | A_, -50, 90},
+    {0, "madd9", 0, D_ | F_ | A_ | E_, {-12, -5, 3, 14}, D_ | E_ | F_ | A_, -20, 100},
+    {8, "add9", 0, Bb_ | D_ | F_ | C_, {-12, -4, 3, 10}, D_ | F_ | Bb_ | C_, 25, 110},
+    {7, "m7", 0, A_ | C_ | E_ | G_, {-5, 2, 5, 10}, D_ | E_ | G_ | A_ | C_, 40, 95},
+    {2, "", 0, E_ | GS_ | B_ | D_, {-10, -3, 6, 14}, D_ | E_ | GS_ | B_, 100, 125},
 };
 #undef T
 #undef D_
 #undef E_
+#undef C_
+#undef F_
+#undef GS_
+#undef Bb_
 #undef FS_
 #undef G_
 #undef A_
@@ -925,14 +1011,22 @@ static const struct {
 #define H_N ((int)(sizeof HYMN / sizeof HYMN[0]))
 #define H_CLIMAX 8
 #define H_OUTRO 13
+#define H_TEARS 16                              /* the first form's chords; the monument's follow */
 static int hstate;
 static char fixed_name[2][16];                  /* the chord's written name, for the screen */
 static volatile uint8_t fixed_i;
 const char *en_chord_label(void) { return fixed_name[fixed_i]; }
-static int hymn_on(void)
+static int tears_on(void)                       /* the hymn proper: Tears' form and its manners */
 {
-    return par[P_STYLE] && nsteps == 7 && (par[P_MODE] == MODE_LYDIAN || par[P_MODE] == MODE_IONIAN);
+    return par[P_STYLE] == 1 && nsteps == 7 && (par[P_MODE] == MODE_LYDIAN || par[P_MODE] == MODE_IONIAN);
 }
+static int monument_on(void)
+{
+    return par[P_STYLE] == 2 && nsteps == 7 && (par[P_MODE] == MODE_DORIAN || par[P_MODE] == MODE_AEOLIAN);
+}
+static int hymn_on(void) { return tears_on() || monument_on(); }   /* a written form is being followed */
+static int form_first(void) { return monument_on() ? H_TEARS : 0; }
+static int form_end(void) { return monument_on() ? H_N : H_TEARS; }
 static float hymn_open(void) { return (float)HYMN[hstate].open100 * 0.01f; }
 
 /* chord i of the form, named in key root, into b (16 chars) */
@@ -981,7 +1075,7 @@ static int grinds(int n)                        /* a semitone or a minor ninth a
 
 static int rubs(int n)
 {
-    if (hymn_on())                              /* the hymn's notes are chosen by hand */
+    if (tears_on())                              /* the hymn's notes are chosen by hand */
         return 0;
     return grinds(n);
 }
@@ -1001,10 +1095,28 @@ static int sweet(int n)                         /* n, or the nearest tone of the
     return n;
 }
 
+static int fit(int n)                           /* in the monument: the nearest note that may sound over the chord */
+{
+    int d, s, loose = 0;
+    if (!monument_on())
+        return n;
+    for (d = 0; d <= 6; d++)
+        for (s = -1; s <= 1; s += 2) {
+            int m = n + s * d;
+            if (HYMN[hstate].sing >> ((m - par[P_ROOT] + 120) % 12) & 1) {
+                if (!grinds(m))
+                    return m;
+                if (!loose)
+                    loose = m;
+            }
+        }
+    return loose ? loose : n;
+}
+
 static int bell_note(int l, int off)            /* a loop slot's note, from the chord's degree */
 {
     int d = deg + off, oct = d / nsteps, s = steps[d % nsteps], base, root = par[P_ROOT], n;
-    if (hymn_on()) {                            /* long glassy tones, only ever the chord's own */
+    if (tears_on()) {                           /* long glassy tones, only ever the chord's own */
         int up = l == 0 ? 12 : 0;                /* one of the loops an octave higher: a faint shimmer */
         n = nearest(LOOP_BASE[l] + 10 + up, chord_pcs[(unsigned)off % (unsigned)chord_nt], LOOP_BASE[l] + 4 + up, LOOP_BASE[l] + 16 + up);
         if (grinds(n))                          /* just under a pad voice (C# below D): an octave up */
@@ -1030,7 +1142,7 @@ static int bell_note(int l, int off)            /* a loop slot's note, from the 
         n -= 12;
     while (n < 43)
         n += 12;
-    return sweet(n);
+    return fit(sweet(n));
 }
 
 static int colour = 1;                          /* the chord's colour: 0 7th, 1 add9, 2 sus2, 3 sus4, 4 #11 */
@@ -1058,6 +1170,8 @@ static void chord_colour(void)                  /* the tones recoloured, always 
 static void pad_retarget(void)                  /* the chord's tones to the four voices */
 {
     int from[4], to[4], i;
+    if (hymn_on() && (hstate < form_first() || hstate >= form_end()))
+        hstate = form_first();
     if (hymn_on()) {                            /* the written chord: what may sound over it, root first */
         uint32_t m = HYMN[hstate].tones & HYMN[hstate].sing;
         chord_nt = 0;
@@ -1201,7 +1315,7 @@ static void chord_change(void)
     float r;
     if (hymn_on()) {
         int pc;
-        hstate = (hstate + 1) % H_N;
+        hstate = hstate + 1 >= form_end() || hstate < form_first() ? form_first() : hstate + 1;
         pad_retarget();
         pad_leave();
         pc = bass_home();
@@ -1382,7 +1496,7 @@ static void bell_voice(int l, int n, float vel, int32_t wait)
         v->amp *= 0.82f;
         v->adec = fm_expf(-6.9f / (t60 * 1.35f * EN_SR));
         v->arate = 1.0f / (0.03f * EN_SR);
-        if (hymn_on()) {
+        if (tears_on()) {
             v->arate = 1.0f / (0.16f * EN_SR);
             v->amp *= 0.5f;                     /* far behind the voice */
             v->idx *= 0.4f;
@@ -1524,7 +1638,7 @@ static void lead_note(void)
 {
     int n;
     lead_sweeten();
-    n = lead_midi_of(lead.idx);
+    n = fit(lead_midi_of(lead.idx));
     if (lead.gate)
         midi(0x83, lead.midi_note, 0);
     lead.note = lead.from = lead.pitch = (float)n;
@@ -1550,7 +1664,7 @@ static float lead_fall(void)
     if (low < 0)
         low = 0;
     low = lead_chord_idx(low);
-    to = lead_midi_of(low);
+    to = fit(lead_midi_of(low));
     if ((float)to > lead.note - 4.0f)
         return 0.0f;
     lead.idx = low;
@@ -1659,7 +1773,16 @@ static uint32_t key_mask(void)                  /* the pitch classes a key sound
     int i;
     if (player.free)
         return 0xFFFu;
-    if (hymn_on()) {                            /* what sits well over this chord, and the chord itself */
+    if (monument_on()) {                        /* the scale and the chord; where the chord steps outside the
+                                                 * scale, the scale's notes a semitone either side give way */
+        uint32_t t = HYMN[hstate].tones, out;
+        t = ((t << r) | (t >> (12u - r))) & 0xFFFu;
+        m = ((pool << r) | (pool >> (12u - r))) & 0xFFFu;
+        out = t & ~m;
+        m &= ~(((out << 1) | (out >> 11) | (out >> 1) | (out << 11)) & 0xFFFu);
+        return m | t;
+    }
+    if (tears_on()) {                           /* what sits well over this chord, and the chord itself */
         m = HYMN[hstate].sing;
         m = ((m << r) | (m >> (12u - r))) & 0xFFFu;
         i = HYMN[hstate].tones;
@@ -1820,7 +1943,7 @@ static void lead_step(uint32_t n)               /* once a chunk: the phrases */
     lead.timer -= (float)n * (1.0f / EN_SR);
     if (lead.timer > 0.0f)
         return;
-    if (hymn_on()) {
+    if (tears_on()) {
         hymn_lead();
         return;
     }
@@ -2238,7 +2361,7 @@ static void regrow(void)                        /* a new piece: fresh loops, hom
 {
     int l;
     prog_pos = 0;
-    hstate = 0;
+    hstate = form_first();
     hopen = hymn_on() ? hymn_open() : 0.0f;
     for (l = 0; l < EN_NLOOP; l++) {
         loop_regrow(l);
@@ -2724,10 +2847,42 @@ EN_INLINE void velvet_loop(const pad_t *v, padrun_t *r, uint32_t j, uint32_t end
     r->amp = amp;
 }
 
+#define IRON_GAIN 0.5f
+EN_INLINE void iron_loop(const pad_t *v, padrun_t *r, uint32_t j, uint32_t end)
+{
+    float p0 = r->p0, p1 = r->p1, amp = r->amp, z = r->s0;
+    const float tgt = r->tgt, gl = r->gl * IRON_GAIN, gr = r->gr * IRON_GAIN, gl2 = r->gl2 * IRON_GAIN,
+                gr2 = r->gr2 * IRON_GAIN, inc0 = v->inc[0], inc1 = v->inc[1], ia = v->c1[0], ib = v->c1[1],
+                fb = v->c1[2], pw = v->c2[0];
+    for (; j < end; j++) {
+        float m, a, b;
+        /* 4 turns added: the table wants a phase that is not negative */
+        m = sine(p0 + 4.0f + fb * z);
+        z += 0.5f * (m - z);                    /* the mean of the last two: feedback without fizz */
+        a = 0.62f * sine(p0 + 4.0f + ia * m);
+        b = 0.5f * sine(p1 + 4.0f + ib * sine(2.0f * p1 + pw));
+        p0 += inc0;
+        if (p0 >= 1.0f)
+            p0 -= 1.0f;
+        p1 += inc1;
+        if (p1 >= 1.0f)
+            p1 -= 1.0f;
+        amp += (tgt - amp) * 0.01f;
+        padl[j] += (a * gl + b * gl2) * amp;
+        padr[j] += (a * gr + b * gr2) * amp;
+    }
+    r->p0 = p0;
+    r->p1 = p1;
+    r->amp = amp;
+    r->s0 = z;
+}
+
 EN_RAM static void pad_run(const pad_t *v, padrun_t *r, uint32_t j, uint32_t end)
 {
     if (v->voices == VELVET)
         velvet_loop(v, r, j, end);
+    else if (v->voices == IRON)
+        iron_loop(v, r, j, end);
     else if (v->voices == 0)
         pad_loop(v, r, j, end, 0);
     else if (v->voices == 1)
@@ -2748,7 +2903,7 @@ static void render_pad(uint32_t n)
     for (j0 = 0; j0 < n; j0++)
         padl[j0] = padr[j0] = 0.0f;
     const float g = pad_vol * PAD_LEVEL;
-    const int hy = hymn_on();
+    const int hy = tears_on();
     const float sawk = hy ? 0.11f + 0.17f * fm_clampf(hopen, 0.0f, 1.0f) : 0.34f, sink = hy ? 0.5f : 0.0f;
     pad_gain += (pad_gate - pad_gain) * fm_minf((float)n / ((pad_gate > 0.0f ? 2.0f : 5.0f) * EN_SR), 1.0f);
     float air = 0.0f;
@@ -2779,7 +2934,7 @@ static void render_pad(uint32_t n)
         r.gr = fm_sinf((pn + 1.0f) * (FM_PI / 4.0f)) * g;
         r.gl2 = r.gl;
         r.gr2 = r.gr;
-        if (v->voices == VELVET) {              /* the two layers either side of the voice's place */
+        if (v->voices == VELVET || v->voices == IRON) {     /* two layers either side of the voice's place */
             float a = fm_clampf(pn - 0.3f, -1.0f, 1.0f), b = fm_clampf(pn + 0.3f, -1.0f, 1.0f);
             r.gl = fm_cosf((a + 1.0f) * (FM_PI / 4.0f)) * g;
             r.gr = fm_sinf((a + 1.0f) * (FM_PI / 4.0f)) * g;
@@ -2818,10 +2973,12 @@ static void render_pad(uint32_t n)
     EN_CALL(pad_bus)(n);
 }
 
-EN_RAM static void bass_run(uint32_t n, float g, float tgt, float rate, float inc)
+#define RUMBLE 6.0f
+EN_RAM static void bass_run(uint32_t n, float g, float tgt, float rate, float inc, float rg)
 {
     uint32_t j;
-    float ph = bass.ph, amp = bass.amp;
+    float ph = bass.ph, amp = bass.amp, a = rum[0], b = rum[1], c = rum[2];
+    const int low = rg > 1e-6f;
     for (j = 0; j < n; j++) {
         float x = sine(ph) * 0.75f + sine(ph * 0.5f + 0.25f) * 0.45f + sine(ph * 2.0f) * 0.12f;
         ph += inc;
@@ -2832,7 +2989,19 @@ EN_RAM static void bass_run(uint32_t n, float g, float tgt, float rate, float in
         mixl[j] += x;
         mixr[j] += x;
         rsend[j] += x * 0.08f;
+        if (low) {                              /* noise between some 30 and 110 Hz: a city's engine room */
+            a += 0.016f * (white() - a);
+            b += 0.016f * (a - b);
+            c += 0.0042f * (b - c);
+            x = (b - c) * amp * rg;
+            mixl[j] += x;
+            mixr[j] += x;
+            rsend[j] += x * 0.2f;
+        }
     }
+    rum[0] = fm_flush(a);
+    rum[1] = fm_flush(b);
+    rum[2] = fm_flush(c);
     bass.ph = ph;
     bass.amp = amp;
 }
@@ -2849,7 +3018,8 @@ static void render_bass(uint32_t n)
     }
     bass.note += (bass.target - bass.note) * fm_minf((float)n * glide_k, 1.0f);   /* Glide */
     inc = mtof(bass.note) * (1.0f / EN_SR);
-    EN_CALL(bass_run)(n, g, tgt, rate, inc);
+    rum_amt += ((monument_on() ? 1.0f : 0.0f) - rum_amt) * fm_minf((float)n * (1.0f / (2.0f * EN_SR)), 1.0f);
+    EN_CALL(bass_run)(n, g, tgt, rate, inc, g * rum_amt * RUMBLE * (0.75f + 0.25f * mod[0].v));
     en_bass_level = bass.amp;
 }
 
@@ -3006,7 +3176,7 @@ static void render_sax(uint32_t n)
 static void render_ribbon(uint32_t n)
 {
     const float g = (lead.player ? fm_maxf(bell_vol, 0.4f) * 1.5f : bell_vol) * 0.34f;
-    const int hy = hymn_on();
+    const int hy = tears_on();
     const float rise = (lead.player ? 0.05f : 0.067f) * EN_SR, fall = (lead.player ? 0.45f : hy ? 1.1f : 0.8f) * EN_SR;
     const float up = 1.0f / rise, down = 1.0f / fall;
     float ph0 = lead.ph0, ph1 = lead.rph, amp = lead.amp, s0 = lead.s0, s1 = lead.s1, a0 = lead.a0, a1 = lead.a1;
@@ -3105,7 +3275,7 @@ static void render_lead(uint32_t n)
     const float g = (lead.player ? fm_maxf(bell_vol, 0.4f) * 1.5f : bell_vol) * 0.34f;
     float ph0 = lead.ph0, ph1 = lead.ph1, amp = lead.amp, s0 = lead.s0, s1 = lead.s1, lp = lead.lp;
     uint32_t j;
-    const int hy = hymn_on();
+    const int hy = tears_on();
     const float up = 1.0f / ((lead.player ? 0.035f : hy ? 0.34f : 0.22f) * EN_SR),
                 down = 1.0f / ((lead.player ? 0.7f : hy ? 1.5f : 1.3f) * EN_SR);
     const float fwd = hy ? 1.35f : 1.0f, echo = hy ? 0.3f : 0.65f, wet = hy ? 0.75f : 0.9f;
@@ -3934,7 +4104,7 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
     int i;
     mods_step(n);
     heads_step(n);
-    hopen += ((hymn_on() ? hymn_open() : 0.0f) - hopen) * (float)n * (1.0f / (3.5f * EN_SR));
+    hopen += ((hymn_on() ? hymn_open() : 0.0f) - hopen) * (float)n * (1.0f / ((monument_on() ? 1.6f : 3.5f) * EN_SR));
     lead_step(n);
     celesta_step(n);
     if (arc_left <= n) {

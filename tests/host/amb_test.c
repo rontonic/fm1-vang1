@@ -19,12 +19,11 @@ static int fails;
         }                                                                                                          \
     } while (0)
 
-static uint32_t midi_count;
+static uint32_t midi_count, midi_pcs[4];        /* the pitch classes struck, per channel */
 void en_midi_out(uint32_t st, uint32_t d1, uint32_t d2)
 {
-    (void)st;
-    (void)d1;
-    (void)d2;
+    if ((st & 0xF0u) == 0x90u && d2)
+        midi_pcs[st & 3u] |= 1u << (d1 % 12u);
     midi_count++;
 }
 
@@ -359,6 +358,51 @@ int main(void)
         en_next();
         run(6.0f);
         CHECK(!*en_chord_label(), "no written chord without the hymn: %s", en_chord_label());
+        en_init();
+        en_play(1);
+    }
+
+    /* the monument (Los Angeles): five chords round, the bass never leaving D, and bells and lead only on what
+     * may sound over each */
+    {
+        static const char *const FORM[6] = {"D5", "Dmadd9", "Bbadd9/D", "Am7/D", "E/D", "D5"};
+#define PC(a) (1u << (a))
+        static const uint16_t SING[6] = {PC(2) | PC(4) | PC(9), PC(2) | PC(4) | PC(5) | PC(9),
+                                         PC(2) | PC(5) | PC(10) | PC(0), PC(2) | PC(4) | PC(7) | PC(9) | PC(0),
+                                         PC(2) | PC(4) | PC(8) | PC(11), PC(2) | PC(4) | PC(9)};
+        int16_t par[P_NPARAMS];
+        uint16_t pool;
+        int p, k, j;
+        uint32_t heard = 0;
+        en_init();
+        en_piece(0, par, &pool);
+        for (p = 0; p < P_NPARAMS; p++)
+            en_set(p, par[p]);
+        en_set(P_DENSITY, 100);
+        en_pool(pool);
+        en_regrow();
+        en_play(1);
+        run(0.5f);
+        peak = 0.0f;
+        for (k = 0; k < 6; k++) {
+            CHECK(!strcmp(en_chord_label(), FORM[k]), "monument chord %d: %s, not %s", k, en_chord_label(), FORM[k]);
+            midi_pcs[1] = midi_pcs[2] = midi_pcs[3] = 0;
+            run(9.0f);
+            heard |= midi_pcs[1] | midi_pcs[3];
+            CHECK(!((midi_pcs[1] | midi_pcs[3]) & ~(uint32_t)SING[k]), "monument chord %d: bells %x lead %x outside %x",
+                  k, midi_pcs[1], midi_pcs[3], SING[k]);
+            CHECK(!(midi_pcs[2] & ~PC(2)), "monument: the bass left D: %x", midi_pcs[2]);
+            for (j = 0; j < 4; j++)
+                CHECK(en_pad_amp[j] > 0.1f, "monument chord %d: pad voice %d silent", k, j);
+            en_next();
+            while (!strcmp(en_chord_label(), FORM[k]))
+                run(0.1f);
+            run(0.2f);
+        }
+#undef PC
+        CHECK(heard, "no bells or lead heard");
+        printf("  monument peak %.3f\n", (double)peak);
+        CHECK(peak < 0.99f, "monument clips: %f", (double)peak);
         en_init();
         en_play(1);
     }

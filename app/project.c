@@ -129,11 +129,17 @@ typedef struct {
 } project_v10_t;
 
 #define NEON_PIECE 3
+#define LA_PIECE 0                              /* redone in format 12: it starts from its recipe */
 static void carry(int16_t *to, const int16_t *from, int piece)
 {
     slot_t r;
     int p;
     recipe(piece, &r);
+    if (piece == LA_PIECE) {
+        for (p = 0; p < P_NPARAMS; p++)
+            to[p] = p == P_TUNE || p == P_MIDI ? from[p] : r.par[p];
+        return;
+    }
     for (p = 0; p < P_NPARAMS; p++)
         to[p] = p < V10_NPARAMS ? from[p] : r.par[p];
     if (piece == NEON_PIECE && to[P_PADTONE] == 2)
@@ -156,6 +162,21 @@ static void from_v10(const project_v10_t *o)
     carry(proj.par, o->par, proj.piece);
 }
 
+static void from_v11(void)                      /* format 11: the same layout; Los Angeles from its recipe */
+{
+    slot_t r;
+    int p;
+    recipe(LA_PIECE, &r);
+    proj.format = PROJ_FORMAT;
+    proj.slot[LA_PIECE] = r;
+    if (proj.piece == LA_PIECE) {
+        for (p = 0; p < P_NPARAMS; p++)
+            if (p != P_TUNE && p != P_MIDI)
+                proj.par[p] = r.par[p];
+        proj.pool = r.pool;
+    }
+}
+
 int project_load(void)
 {
     static union {
@@ -170,8 +191,11 @@ int project_load(void)
         from_v3(&buf.v3);
     else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 10u)
         from_v10(&buf.v10);
-    else
+    else {
         proj = buf.now;
+        if (n >= 8 && proj.magic == PROJ_MAGIC && proj.format == 11u)
+            from_v11();
+    }
     if (n >= 8 && project_valid())
         return 0;
     project_defaults();

@@ -28,21 +28,21 @@ expect par22 1
 wait 3000
 # back to Garden: as it was left
 turn PRESET -2
-expect par22 0
+expect par22 6
 expect piece 0
 expect par0 50
-spin K4 1
-expect par22 1
+spin K4 -1
+expect par22 5
 turn PRESET 2
 expect par22 1
 turn PRESET -2
-expect par22 1
+expect par22 5
 # SAVE held: Garden's recipe again
 press SAVE
 wait 1700
 release SAVE
 expect par0 60
-expect par22 0
+expect par22 6
 expect store_writes 0
 # a tweak, saved, survives a reboot, on the piece it was made on (the Bells page: ARP)
 tap ARP

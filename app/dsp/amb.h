@@ -54,13 +54,13 @@ enum {
     P_ECHO, P_ETIME, P_REVERB, P_SIZE,                /* space */
     P_BRIGHT, P_SWELL, P_BTONE, P_MOTION,             /* tone */
     P_TUNE, P_MIDI, P_TEMPO, P_ROOT, P_MODE, P_BOCT,  /* setup, panel encoders, bell octave */
-    P_PADTONE,                                        /* the pad's colour, set by the piece: Brass .. Hollow */
+    P_PADTONE,                                        /* the pad's colour, set by the piece: Brass .. Iron */
     P_BASSOCT, P_GLIDE, P_FIFTH,                      /* bass: its octave, its glide, how often it leans on the fifth */
     P_SWING, P_HATS,                                  /* ambience: the city, the rain */
     P_MACHINE,                                        /* ambience: the machine that visits now and then */
     P_LEADVOICE,                                      /* the lead's voice, kept with the piece: Synth, Sax, Ribbon */
     P_KEYS,                                           /* the keys: Crisp, Soft (lower and rounder), Glass (no strike) */
-    P_STYLE,                                          /* how the piece moves: Free, or Hymn (a pedal, open chords) */
+    P_STYLE,                                          /* how the piece moves: Free, Hymn (Tears' written form) or Monument (Los Angeles') */
     P_CELVOL,                                         /* the celesta's own level, apart from the lead's */
     P_NPARAMS
 };
