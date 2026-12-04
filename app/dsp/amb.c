@@ -1392,8 +1392,9 @@ static void bell_voice(int l, int n, float vel, int32_t wait)
     midi(0x91, (uint32_t)n, (uint32_t)(vel * 110.0f));
 }
 
-/* the celesta: a soft felt hammer on something of glass and metal. Two FM operators, the modulator at 3.5
- * times the carrier: it comes in over some 10 ms and is gone in a few tenths, leaving a pure sine to ring
+/* the celesta: a soft felt hammer on something of glass. Two FM operators, the modulator at 4 times the
+ * carrier, so the overtones stay harmonic: it comes in over some 20 ms and is gone in a few tenths,
+ * leaving a pure sine to ring
  * for seconds. Much of it goes to the echo and the room */
 static void celesta_voice(int n, float vel, int32_t wait)
 {
@@ -1415,18 +1416,18 @@ static void celesta_voice(int n, float vel, int32_t wait)
     v->loop = (uint8_t)l;
     v->cph = v->mph = v->dph = 0.0f;
     v->cinc = mtof((float)n) * (1.0f / EN_SR);
-    v->minc = 3.5f * v->cinc;
+    v->minc = 4.0f * v->cinc;
     v->dinc = v->tine = v->hk = 0.0f;
-    v->amp = 1.15f * vel * fm_clampf(1.0f - (float)(n - 80) * 0.022f, 0.6f, 1.1f);   /* the top ones softer */
+    v->amp = 0.98f * vel * fm_clampf(1.0f - (float)(n - 80) * 0.022f, 0.6f, 1.1f);   /* the top ones softer */
     t60 = fm_clampf(5.6f - (float)(n - 74) * 0.12f, 3.0f, 6.0f);
     v->adec = fm_expf(-6.9f / (t60 * EN_SR));
     v->att = 0.0f;
-    v->arate = 1.0f / (0.0018f * EN_SR);        /* in within about 5 ms */
+    v->arate = 1.0f / (0.0038f * EN_SR);        /* in within about 10 ms */
     v->ma = 0.0f;
-    v->mrate = 1.0f / (0.0045f * EN_SR);        /* the overtones a little behind: about 10 ms */
-    v->idx = (0.45f + 1.2f * btone) * (0.6f + 0.4f * vel) * fm_clampf(1.0f - (float)(n - 81) * 0.035f, 0.5f, 1.0f)
+    v->mrate = 1.0f / (0.008f * EN_SR);         /* the overtones a little behind: about 20 ms */
+    v->idx = (0.3f + 0.8f * btone) * (0.6f + 0.4f * vel) * fm_clampf(1.0f - (float)(n - 81) * 0.035f, 0.5f, 1.0f)
              * (1.0f / FM_TWO_PI);
-    v->idec = fm_expf(-1.0f / (0.1f * EN_SR));  /* a few tenths of a second */
+    v->idec = fm_expf(-1.0f / (0.085f * EN_SR));        /* a few tenths of a second */
     v->rs = 0.9f;
     v->es = 5.0f;
     p = (1.6f * frand() - 0.8f + 1.0f) * (FM_PI / 4.0f);
