@@ -95,8 +95,10 @@ footer { margin-top:56px; color:var(--dim); font-size:13px }
 
 <h2 id="install">Installing on the FM-1</h2>
 <p class="note">You install custom firmware at your own risk. This setup assumes your FM-1 has the m-bootloader from M-Flasher.</p>
-<h3>Flashing a built file</h3>
-<ol><li>Make a full backup in M-Flasher if you do not already have one.</li><li>Connect the FM-1 to the computer with USB, and hold <kbd>REC</kbd> while you switch it on.</li><li>Choose <b>FLASH FIRMWARE</b>, then <b>CHOOSE FILE</b> and <code>vang1.fwsc</code>.</li><li>Press <b>REVIEW &amp; FLASH</b>, confirm, and do not disconnect before it has finished.</li><li>Hold <kbd>SAVE</kbd> on scenes you have saved before if you want the new defaults.</li></ol>
+<h3>Download the firmware</h3>
+<p>You do not have to build anything. Go to <a href="https://github.com/rontonic/fm1-vang1/releases">Releases on GitHub</a>, open the newest version at the top, and under <b>Assets</b> download the file that ends in <code>.fwsc</code> (it is named <code>amb-&lt;version&gt;.fwsc</code>).</p>
+<h3>Flashing the file</h3>
+<ol><li>Make a full backup in M-Flasher if you do not already have one.</li><li>Connect the FM-1 to the computer with USB, and hold <kbd>REC</kbd> while you switch it on.</li><li>Choose <b>FLASH FIRMWARE</b>, then <b>CHOOSE FILE</b> and your <code>.fwsc</code> file.</li><li>Press <b>REVIEW &amp; FLASH</b>, confirm, and do not disconnect before it has finished.</li><li>Hold <kbd>SAVE</kbd> on scenes you have saved before if you want the new defaults.</li></ol>
 <h3>Building the file yourself (Ubuntu in WSL)</h3>
 <p>This assumes the folder <code>~/fm1-baseline</code> with the JieLi tools installed. Replace YOUR-USERNAME.</p>
 <pre>DL=/mnt/c/Users/YOUR-USERNAME/Downloads

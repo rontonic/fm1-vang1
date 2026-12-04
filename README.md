@@ -32,14 +32,16 @@ any score.
 ## Try it
 
 - **[Try the simulator in your browser](https://rontonic.github.io/fm1-vang1/fm1-vang1/fm1-vang1-simulator.html)** (no FM-1 needed)
+- **[Download firmware](https://github.com/rontonic/fm1-vang1/releases)** (ready-built, for the FM-1)
 - **[User guide](https://rontonic.github.io/fm1-vang1/fm1-vang1/fm1-vang1-guide.html)**
 
-Both are also single HTML files in [docs/fm1-vang1](docs/fm1-vang1) that you can download and open without a server.
+The simulator and guide are also single HTML files in [docs/fm1-vang1](docs/fm1-vang1) that you can download and open without a server.
 
 ## Install
 
-Build the firmware (below), then flash `app/build/amb.fwsc` with M-Flasher, or with
-`python3 base/tools/fm1_install.py app/build/amb.fwsc`. Take a full backup of your FM-1 first.
+Download the `.fwsc` file of the newest version from [Releases](https://github.com/rontonic/fm1-vang1/releases) (the files are named `amb-<version>.fwsc`),
+or build it yourself (below), where it ends up as `app/build/amb.fwsc`. Flash it with M-Flasher, or with
+`python3 base/tools/fm1_install.py <file.fwsc>`. Take a full backup of your FM-1 first.
 Installing is at your own risk.
 
 ## Building and testing
