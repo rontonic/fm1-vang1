@@ -509,6 +509,15 @@ static void pad_handoff(void)
     }
 }
 
+static void pad_copy(pad_t *to, const pad_t *from)    /* byte by byte: the web build has no memcpy */
+{
+    unsigned char *d = (unsigned char *)to;
+    const unsigned char *s = (const unsigned char *)from;
+    unsigned k;
+    for (k = 0; k < sizeof *to; k++)
+        d[k] = s[k];
+}
+
 /* a chord change, to be heard: every voice still sounding fades in about a second, then all breathe in
  * together on the new chord, those at rest with them. No voice ever slides: the pitch changes only in
  * silence */
@@ -524,7 +533,7 @@ static void pad_leave(void)
                 continue;
             }
             if (tail[i].amp < 0.003f) {                     /* the old note leaves slowly, under the new; */
-                tail[i] = *v;                               /* quickly if it would grind on the new chord */
+                pad_copy(&tail[i], v);                               /* quickly if it would grind on the new chord */
                 tail[i].hand = 3;
                 tail[i].rate = 0.0f;
                 tail[i].fade = grinds(v->midi_note) ? 1.0f / 1.5f : 1.0f / 4.5f;
@@ -2232,7 +2241,7 @@ void en_init(void)
         pad[i].hand = 0;
         pad[i].pk = pad[i].peak = 0.8f;
         pad[i].on = pad[i].ix = pad[i].sub = pad[i].fade = 0.0f;
-        tail[i] = pad[i];
+        pad_copy(&tail[i], &pad[i]);
         tail[i].hf = 0.0f;
         vel_hp[i] = vel_nz[i] = 0.0f;
     }
