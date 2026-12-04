@@ -3143,8 +3143,8 @@ static void render_sax(uint32_t n)
         if (y >= 1.0f)
             y -= 1.0f;
         x = 0.62f * blep_saw(ph, lead.inc) - 0.34f * blep_saw(y, lead.inc);
-        x *= 1.0f + (0.10f + 0.30f * bite) * nz;       /* the reed's rasp rides on the tone */
-        x += nz * (0.05f + 0.20f * bite);              /* and breath */
+        x *= 1.0f + (0.015f + 0.14f * bite) * nz;      /* the reed's rasp rides on the tone, mostly at the attack */
+        x += nz * (0.008f + 0.09f * bite);             /* and a little breath */
         ph += lead.inc;
         if (ph >= 1.0f)
             ph -= 1.0f;
