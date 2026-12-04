@@ -65,6 +65,7 @@ static const char *const KNOB_LABEL[NVIEWS][4] = {
 #define K_PULSE_T RGB(36, 46, 80)
 #define K_BASS RGB(232, 74, 98)
 #define K_BASS_T RGB(86, 30, 46)
+#define K_OFF RGB(86, 94, 112)          /* a knob with nothing to do just now */
 #define K_FROST RGB(158, 206, 255)
 #define K_FROST_T RGB(42, 68, 100)
 
@@ -1103,15 +1104,19 @@ static void draw_knobs(void)
             cv_round(x + 2, 11, 56, 57, 6, K_PANEL);
         knob_range(k, &lo, &hi);
         v = knob_get(k);
+        /* the celesta's level, greyed while the keys are something else */
+        int off = k == P_CELVOL && proj.par[P_KEYS] != 3;
+        if (off)
+            fill = K_OFF;
         /* read at arm's length: the name bold, the value large, a plain bar under it */
         /* (two names are too wide for a cell in this size: shortened here, said in full) */
         caps(t, k == P_ETIME ? "Time" : k == P_MIDI ? "MIDI" : KNOB_LABEL[ui.view][i], sizeof t);
-        text_c(cx, 11, &FONT_B, t, hot ? K_TEXT : K_DIM);
+        text_c(cx, 11, &FONT_B, t, off ? K_OFF : hot ? K_TEXT : K_DIM);
         knob_text(k, t);
         if (text_w(&FONT_M, t) <= 56)
-            text_c(cx, 28, &FONT_M, t, hot ? K_ACC : K_TEXT);
+            text_c(cx, 28, &FONT_M, t, off ? K_OFF : hot ? K_ACC : K_TEXT);
         else
-            text_c(cx, 32, &FONT_B, t, hot ? K_ACC : K_TEXT);
+            text_c(cx, 32, &FONT_B, t, off ? K_OFF : hot ? K_ACC : K_TEXT);
         if (k != K_CPU && hi - lo < 6) {         /* a switch: its positions as pips */
             int n = hi - lo + 1, j, pw = n > 4 ? 6 : 12, gap = 2, w0 = n * (pw + gap) - gap;
             for (j = 0; j < n; j++)
