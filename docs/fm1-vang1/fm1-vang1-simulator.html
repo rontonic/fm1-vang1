@@ -59,6 +59,8 @@ canvas { display: block; width: 100%; aspect-ratio: 1 / 1.1; cursor: pointer; to
 #piano button.snd { background: #ff8a30; color: #080b12; }
 #piano button.down { background: #38d8d0; color: #080b12; }
 #keyState { font-size: 13px; }
+tr.off { opacity: .35; }
+tr.off input { filter: grayscale(1); cursor: not-allowed; }
 fieldset { border: 1px solid var(--ink); margin: 0 0 10px; padding: 4px 10px 8px; }
 legend { text-transform: uppercase; padding: 0 4px; }
 table { width: 100%; border-collapse: collapse; }
@@ -436,6 +438,12 @@ function rangeRow(p, label) {
   out.setAttribute("aria-hidden", "true");                  // the slider says its own value
   input.value = par(p);
   out.textContent = ptext(p, par(p));
+  if (p === P.CELVOL && par(P.KEYS) !== 3) {               // greyed: nothing to do until Keys is Celesta
+    input.disabled = true;
+    tr.className = "off";
+    tr.title = "Choose Keys: Celesta to use this";
+    input.setAttribute("aria-description", tr.title);
+  }
   input.setAttribute("aria-valuetext", ptext(p, par(p)));
   input.oninput = () => {
     setPar(p, +input.value);
