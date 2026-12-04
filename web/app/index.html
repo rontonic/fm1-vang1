@@ -56,6 +56,7 @@ canvas { display: block; width: 100%; aspect-ratio: 1 / 1.1; cursor: pointer; to
 #piano button.black { height: 62%; background: #22384a; color: #f8e0ac; z-index: 1; border-color: #080b12; }
 #piano button.white.out { background: #6f6a5c; }
 #piano button.black.out { background: #10151e; color: #7d745e; }
+#piano button.white.next, #piano button.black.next { background: #38d8d0; color: #080b12; }
 #piano button.snd { background: #ff8a30; color: #080b12; }
 #piano button.down { background: #38d8d0; color: #080b12; }
 #keyState { font-size: 13px; }
@@ -113,11 +114,12 @@ details summary { cursor: pointer; margin: 6px 0 4px; }
     <fieldset id="play-box"><legend>Play the lead</legend>
       <div class="bar">
         <label for="snap">Notes</label> <select id="snap"><option value="0">Scale</option><option value="1">Free</option></select>
+        <label for="preview">Preview</label> <select id="preview" title="In the last bar before a chord change, the keys that are new in the coming chord blink"><option value="1">On</option><option value="0">Off</option></select>
         <button id="fall" type="button" title="Hold a note, then press: it slides an octave down (computer key C)">Ribbon fall</button>
         <span id="keyState"></span>
       </div>
       <div id="piano" role="group" aria-label="Keyboard, F3 to G5"></div>
-      <p id="keyHelp" style="font-size:13px;margin:6px 0 0">The &ldquo;right&rdquo; notes of the scale light up, so you cannot play anything &ldquo;wrong&rdquo;: a key that does not belong in the scale plays the nearest note that does (choose Free under Notes for all twelve). Click or touch the keys, or use the computer keyboard: A S D F G H J K L are white keys from middle C, W E T Y U O P the black ones. Z and X: octave. C: ribbon fall. <strong>You MUST try this:</strong> hold a note, and press C while you hold it.</p>
+      <p id="keyHelp" style="font-size:13px;margin:6px 0 0">The &ldquo;right&rdquo; notes of the scale light up, so you cannot play anything &ldquo;wrong&rdquo;: a key that does not belong in the scale plays the nearest note that does (choose Free under Notes for all twelve). In the last bar before a chord change, the keys that are new in the coming chord blink. Click or touch the keys, or use the computer keyboard: A S D F G H J K L are white keys from middle C, W E T Y U O P the black ones. Z and X: octave. C: ribbon fall. <strong>You MUST try this:</strong> hold a note, and press C while you hold it.</p>
     </fieldset>
   </div>
   <div id="right"></div>
@@ -656,11 +658,14 @@ function releaseAll() { [...holders.keys()].forEach(noteOff); }
 function paintKeys() {
   if (!state) return;
   const snd = state[ST_KEY], mask = state[ST_KEY + 1], st = state[ST_KEY + 2], oct = par(P.BOCT);
-  const sig = `${snd} ${mask} ${st} ${oct}`;
+  const next = S.preview === false ? 0 : state[ST_KEY + 4], on = state[ST_KEY + 5];   // the coming chord's new tones
+  const sig = `${snd} ${mask} ${st} ${oct} ${next} ${next && on}`;
   if (sig === painted) return;
   painted = sig;
   for (const [n, el] of keyEls) {
-    el.classList.toggle("out", !((mask >> (n % 12)) & 1));
+    const coming = (next >> (n % 12)) & 1;
+    el.classList.toggle("out", coming ? !on : !((mask >> (n % 12)) & 1));
+    el.classList.toggle("next", !!(coming && on));
     el.classList.toggle("snd", snd > 0 && n === snd - 12 * oct);
   }
   $("keyState").textContent = st === 2 ? "You have the lead" : st === 1 ? "The lead waits for you" : "";
@@ -725,6 +730,8 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
   if (typeof S.gain !== "number") S.gain = 2400;
   refresh();
   buildPiano();
+  $("preview").value = S.preview === false ? 0 : 1;
+  $("preview").onchange = (e) => { S.preview = e.target.value === "1"; painted = ""; save(); e.target.blur(); };
   $("snap").value = S.free ? 1 : 0;
   $("snap").onchange = (e) => { S.free = e.target.value === "1"; send({ t: "keyfree", v: S.free ? 1 : 0 }); save(); e.target.blur(); };
   $("fall").onclick = () => send({ t: "fall" });

@@ -24,12 +24,12 @@ enum { V_GARDEN, V_PAD, V_BELLS, V_BELLS2, V_BASS, V_PULSE, V_SPACE, V_KEY, V_SE
 static const char *const VIEW_NAME[NVIEWS] = {"Movement", "Pad", "Lead", "Lead 2", "Bass", "Ambience", "Space", "Key", "Setup"};
 static const uint8_t VIEW_BTN[NVIEWS] = {B_HOME, B_ENV, B_ARP, B_ARP, B_LFO, B_FX, B_FX, B_SEQ, B_GLO};
 /* the four knobs of each page: a parameter, or one of these; and what the knob is called there */
-enum { K_LEDS = 100, K_CPU, K_NONE, K_MODE, K_FREE };
+enum { K_LEDS = 100, K_CPU, K_NONE, K_MODE, K_FREE, K_PREV };
 static const uint8_t VIEW_KNOB[NVIEWS][4] = {
     {P_TEMPO, P_EVOLVE, P_MOTION, P_DRIFT},
     {P_PAD, P_SWELL, P_BRIGHT, P_PADTONE},
     {P_BELLS, P_DENSITY, P_BTONE, P_LEADVOICE},
-    {P_KEYS, K_FREE, P_CELVOL, K_NONE},
+    {P_KEYS, K_FREE, P_CELVOL, K_PREV},
     {P_BASS, P_BASSOCT, P_GLIDE, P_FIFTH},
     {P_PULSE, P_SWING, P_MACHINE, P_HATS},
     {P_ECHO, P_ETIME, P_REVERB, P_SIZE},
@@ -40,7 +40,7 @@ static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Tempo", "Evolve", "Motion", "Drift"},
     {"Level", "Swell", "Bright", "Colour"},
     {"Level", "Density", "Tone", "Voice"},
-    {"Keys", "Notes", "Celesta", ""},
+    {"Keys", "Notes", "Celesta", "Preview"},
     {"Level", "Octave", "Glide", "Fifth"},
     {"Level", "City", "Machine", "Rain"},
     {"Echo", "Echo time", "Reverb", "Size"},
@@ -193,6 +193,8 @@ static int knob_get(int k)
         return mode_index();
     if (k == K_FREE)
         return proj.keysfree;
+    if (k == K_PREV)
+        return !proj.quiet_next;
     return 0;
 }
 static void knob_range(int k, int *lo, int *hi)
@@ -202,14 +204,14 @@ static void knob_range(int k, int *lo, int *hi)
         *hi = en_param_info(k)->hi;
     } else {
         *lo = 0;
-        *hi = k == K_LEDS ? 2 : k == K_CPU ? 100 : k == K_MODE ? 3 : k == K_FREE ? 1 : 0;
+        *hi = k == K_LEDS ? 2 : k == K_CPU ? 100 : k == K_MODE ? 3 : k == K_FREE || k == K_PREV ? 1 : 0;
     }
 }
 static const char *knob_name(int k)
 {
     if (k < P_NPARAMS)
         return en_param_info(k)->name;
-    return k == K_LEDS ? "Lights" : k == K_CPU ? "CPU" : k == K_MODE ? "Mode" : k == K_FREE ? "Notes" : "";
+    return k == K_LEDS ? "Lights" : k == K_CPU ? "CPU" : k == K_MODE ? "Mode" : k == K_FREE ? "Notes" : k == K_PREV ? "Preview" : "";
 }
 static void knob_text(int k, char *b)
 {
@@ -226,8 +228,9 @@ static void knob_text(int k, char *b)
             b++;
         *b++ = '%';
         *b = 0;
-    } else if (k == K_MODE || k == K_FREE) {
-        const char *n = k == K_MODE ? mode_name() : proj.keysfree ? "Free" : "Scale";
+    } else if (k == K_MODE || k == K_FREE || k == K_PREV) {
+        const char *n = k == K_MODE ? mode_name() : k == K_PREV ? proj.quiet_next ? "Off" : "On"
+                        : proj.keysfree ? "Free" : "Scale";
         while ((*b++ = *n++))
             ;
     } else {
@@ -252,6 +255,8 @@ static void knob_set(int k, int v)
     } else if (k == K_FREE) {
         proj.keysfree = (uint8_t)v;
         en_key_free(v);
+    } else if (k == K_PREV) {
+        proj.quiet_next = (uint8_t)!v;
     }
     mark_dirty();
 }
@@ -1146,6 +1151,10 @@ static void leds(void)
         for (i = 0; i < NKEYS; i++)
             if (lit >> ((5u + i) % 12u) & 1u)
                 k |= 1u << i;
+    if (proj.leds && !proj.quiet_next && !ui.scale && en_next_mask)   /* the coming chord's new tones blink */
+        for (i = 0; i < NKEYS; i++)
+            if (en_next_mask >> ((5u + i) % 12u) & 1u)
+                k = en_next_on ? k | 1u << i : k & ~(1u << i);
     if (proj.leds)
         k ^= ui.played;                          /* a played key shows its press */
     plat_glow(proj.leds == 1);
@@ -1524,6 +1533,8 @@ static void speak_dump(void)
                     proj.par[P_MODE] = MODE_LIST[x], proj.pool = EN_MODE_POOL[MODE_LIST[x]];
                 else if (k == K_FREE)
                     proj.keysfree = (uint8_t)x;
+                else if (k == K_PREV)
+                    proj.quiet_next = (uint8_t)!x;
                 else
                     proj.leds = (uint8_t)x;
                 sp_n = 0;

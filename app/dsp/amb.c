@@ -323,6 +323,8 @@ volatile uint16_t en_key_mask;
 
 /* -------------------------------------------------------------- state --- */
 volatile uint8_t en_playing, en_frozen, en_ext;
+volatile uint16_t en_next_mask;
+volatile uint8_t en_next_on;
 volatile uint8_t en_chord[EN_NPAD], en_chord_root, en_chord_n;
 volatile uint16_t en_form;
 volatile float en_drift, en_pad_level, en_bass_level;
@@ -1178,9 +1180,23 @@ static void chord_colour(void)                  /* the tones recoloured, always 
         chord_pcs[2] = i4;
 }
 
+/* the coming chord, chosen a bar early so the keys can show it: degree and colour (generated chords; -1: not
+ * chosen yet; a written form knows its own), its new tones once worked out, and whether this is its last bar */
+static int next_deg = -1, next_colour;
+static uint16_t next_new;
+static uint8_t next_known, next_bar;
+
+static void next_forget(void)                   /* the chord or the scale moved: choose again */
+{
+    next_deg = -1;
+    next_known = next_bar = 0;
+    en_next_mask = 0;
+}
+
 static void pad_retarget(void)                  /* the chord's tones to the four voices */
 {
     int from[4], to[4], i;
+    next_forget();
     if (hymn_on() && (hstate < form_first() || hstate >= form_end()))
         hstate = form_first();
     if (hymn_on()) {                            /* the written chord: what may sound over it, root first */
@@ -1321,12 +1337,67 @@ static int in_chord(int n)
     return 0;
 }
 
-static void chord_change(void)
+static void next_choose(void)                   /* the generated chord to come, if none is chosen */
 {
     float r;
+    if (next_deg >= 0)
+        return;
+    next_deg = next_degree();
+    r = frand();
+    next_colour = r < 0.35f ? 1 : r < 0.5f ? 2 : r < 0.62f ? 3 : r < 0.8f ? 4 : 0;
+}
+
+static int form_next(void)                      /* the place after this one in the written form */
+{
+    return hstate + 1 >= form_end() || hstate < form_first() ? form_first() : hstate + 1;
+}
+
+static uint16_t pcs_mask(const int *pcs, int n)
+{
+    uint32_t m = 0;
+    int i;
+    for (i = 0; i < n; i++)
+        m |= 1u << pcs[i];
+    return (uint16_t)m;
+}
+
+static uint16_t written_mask(int h)             /* a written chord's tones, in absolute pitch classes */
+{
+    uint32_t t = HYMN[h].tones, r = (uint32_t)par[P_ROOT];
+    return (uint16_t)(((t << r) | (t >> (12u - r))) & 0xFFFu);
+}
+
+static uint16_t next_tones(void)                /* the tones of the coming chord that this one has not */
+{
+    uint16_t now, then;
+    if (hymn_on()) {
+        now = written_mask(hstate);
+        then = written_mask(form_next());
+    } else {
+        int keep[5], k_n = chord_nt, k_deg = deg, k_colour = colour, i;
+        for (i = 0; i < 5; i++)
+            keep[i] = chord_pcs[i];
+        now = pcs_mask(chord_pcs, chord_nt);
+        next_choose();
+        deg = next_deg;                         /* built as the change will build it, then put back */
+        colour = next_colour;
+        chord_nt = en_chord_tones(pool, par[P_ROOT], deg, chord_pcs);
+        chord_colour();
+        then = pcs_mask(chord_pcs, chord_nt);
+        for (i = 0; i < 5; i++)
+            chord_pcs[i] = keep[i];
+        chord_nt = k_n;
+        deg = k_deg;
+        colour = k_colour;
+    }
+    return (uint16_t)(then & ~now);
+}
+
+static void chord_change(void)
+{
     if (hymn_on()) {
         int pc;
-        hstate = hstate + 1 >= form_end() || hstate < form_first() ? form_first() : hstate + 1;
+        hstate = form_next();
         pad_retarget();
         pad_leave();
         pc = bass_home();
@@ -1346,9 +1417,9 @@ static void chord_change(void)
         drift_reset();
         return;
     }
-    deg = next_degree();
-    r = frand();
-    colour = r < 0.35f ? 1 : r < 0.5f ? 2 : r < 0.62f ? 3 : r < 0.8f ? 4 : 0;
+    next_choose();                              /* (already, if its last bar was shown) */
+    deg = next_deg;
+    colour = next_colour;
     pad_retarget();
     pad_leave();
     {
@@ -2028,6 +2099,7 @@ static void weather_bar(void)                   /* a bar: perhaps a stroke, perh
 
 /* the grid: one call a sixteenth (MIDI clock: 6 ticks) */
 static uint32_t sixteenth;
+static float bar_clock;                         /* samples played since this bar began */
 static void tick(void)
 {
     int l;
@@ -2048,6 +2120,11 @@ static void tick(void)
     if ((sixteenth & 15u) == 0u && change_pending && !en_frozen) {   /* chords move on the bar */
         change_pending = 0;
         chord_change();
+    }
+    if ((sixteenth & 15u) == 0u) {              /* will the chord move on the next bar? */
+        float bar = bar_clock > 0.0f ? bar_clock : 16.0f * step_len;   /* as measured: a MIDI clock's too */
+        next_bar = drift_left <= bar;
+        bar_clock = 0.0f;
     }
     sixteenth++;
     en_bars = sixteenth;
@@ -2565,11 +2642,13 @@ static void play_start(int from_top)
     if (from_top) {
         pulse = 0;
         sixteenth = 0;
+        next_bar = 0;
         lead.timer = 6.0f;
         for (i = 0; i < EN_NLOOP; i++)
             loop_pos[i] = 0;
     }
     pulse_left = 0.0f;
+    bar_clock = 0.0f;
     en_playing = 1;
     pad_gate = 1.0f;
     for (i = 0; i < EN_NPAD; i++)               /* from silence: the breaths start over, overlapping */
@@ -2591,6 +2670,7 @@ static void play_stop(void)
     if (!player.n)
         lead_off();
     en_playing = 0;
+    en_next_mask = 0;
     pad_gate = 0.0f;
     if (!en_ext)
         midi(0xFC, 0, 0);
@@ -4136,6 +4216,18 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
     pl_decay += ((en_frozen ? 0.9995f : pl_decay_t) - pl_decay) * 0.002f;
     pl_dd2 = fm_clampf(pl_decay + 0.15f, 0.25f, 0.5f);
     rev_in_gain += ((en_frozen ? 0.0f : 1.0f) - rev_in_gain) * 0.01f;
+    if (en_playing)
+        bar_clock += (float)n;
+    if (en_playing && !en_frozen && (change_pending || next_bar)) {
+        if (!next_known) {
+            next_new = next_tones();
+            next_known = 1;
+        }
+        en_next_mask = next_new;
+        en_next_on = !((sixteenth - 1u) & 2u);  /* an eighth on, an eighth off */
+    } else {
+        en_next_mask = 0;
+    }
     if (en_playing && !en_frozen && !change_pending) {
         drift_left -= (float)n;
         if (!fifth_done && drift_left < 0.5f * drift_total) {

@@ -68,7 +68,7 @@ static int project_valid(void)                  /* an older format: the recipes 
     int i;
     if (proj.magic != PROJ_MAGIC || !pool_ok(proj.pool) || !pars_ok(proj.par))
         return 0;
-    if (proj.format != PROJ_FORMAT || proj.piece >= NPIECES || proj.keysfree > 1u)
+    if (proj.format != PROJ_FORMAT || proj.piece >= NPIECES || proj.keysfree > 1u || proj.quiet_next > 1u)
         return 0;
     for (i = 0; i < NPIECES; i++)
         if (!pool_ok(proj.slot[i].pool) || !pars_ok(proj.slot[i].par))

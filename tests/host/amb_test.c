@@ -312,6 +312,8 @@ int main(void)
         int16_t par[P_NPARAMS];
         uint16_t pool;
         int p, k, j;
+        en_play(0);
+        run(20.0f);                       /* from silence, whatever the voices were left doing */
         en_init();
         en_piece(6, par, &pool);
         for (p = 0; p < P_NPARAMS; p++)
@@ -409,6 +411,82 @@ int main(void)
         CHECK(peak < 0.99f, "monument clips: %f", (double)peak);
         en_init();
         en_play(1);
+    }
+
+    /* the preview: in the last bar before a change, the tones the coming chord has and this one has not */
+    {
+        static const int WHICH[5] = {0, 1, 3, 4, 6};     /* a written form, three generated, the hymn */
+        int w, shown = 0, wrong = 0, early = 0, late = 0, silent = 0;
+        for (w = 0; w < 5; w++) {
+            int16_t par[P_NPARAMS];
+            uint16_t pool, mask = 0, was = 0;
+            uint32_t from = 0;
+            int p, j, changes = 0, step, root;
+            char label[32];
+            en_play(0);
+            run(20.0f);
+            en_init();
+            en_piece(WHICH[w], par, &pool);
+            for (p = 0; p < P_NPARAMS; p++)
+                en_set(p, par[p]);
+            en_set(P_DRIFT, 0);
+            en_pool(pool);
+            en_regrow();
+            en_play(1);
+            run(0.3f);
+            snprintf(label, sizeof label, "%s", en_chord_label());
+            root = en_chord_root;
+            for (step = 0; step < 4000 && changes < 5; step++) {
+                run(0.05f);
+                if (strcmp(label, en_chord_label()) || root != en_chord_root) {   /* the chord moved */
+                    uint16_t now = 0;
+                    uint32_t bars = en_bars - from;
+                    for (j = 0; j < 4; j++)
+                        now |= (uint16_t)(1u << en_chord[j] % 12);
+                    run(0.05f);
+                    if (mask) {
+                        shown++;
+                        wrong += (mask & ~en_key_mask) != 0;     /* they sound as pressed now */
+                        if (WHICH[w] != 0 && WHICH[w] != 6)      /* generated: exactly the pad's new tones */
+                            wrong += (now & ~was) != mask;
+                        early += bars > 17u;
+                        late += bars < 15u;
+                    } else {
+                        silent++;
+                    }
+                    snprintf(label, sizeof label, "%s", en_chord_label());
+                    root = en_chord_root;
+                    mask = 0;
+                    changes++;
+                    continue;
+                }
+                if (en_next_mask && !mask) {
+                    mask = en_next_mask;
+                    from = en_bars;
+                    was = 0;
+                    for (j = 0; j < 4; j++)
+                        was |= (uint16_t)(1u << en_chord[j] % 12);
+                } else if (en_next_mask) {
+                    wrong += en_next_mask != mask;               /* the same tones all the bar */
+                }
+            }
+            CHECK(changes == 5, "preview: piece %d moved %d times", WHICH[w], changes);
+        }
+        printf("  preview: shown before %d changes, nothing new before %d\n", shown, silent);
+        CHECK(shown >= 15, "preview shown before only %d changes", shown);
+        CHECK(!wrong, "preview: %d wrong", wrong);
+        CHECK(!early && !late, "preview: %d too early, %d too late", early, late);
+        {   /* EDIT: at once; frozen: nothing */
+            int k;
+            for (k = 0; k < 400 && en_next_mask; k++)
+                run(0.05f);
+            en_freeze(1);
+            en_next();
+            run(8.0f);
+            CHECK(!en_next_mask, "preview while frozen");
+            en_freeze(0);
+            en_play(1);
+        }
     }
 
     /* stop: the tails die away */

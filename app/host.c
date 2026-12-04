@@ -25,6 +25,10 @@ int app_expect(const char *what, int *got)
         g = en_key_state;
     else if (!strcmp(what, "keysfree"))
         g = proj.keysfree;
+    else if (!strcmp(what, "preview"))
+        g = !proj.quiet_next;
+    else if (!strcmp(what, "nextmask"))
+        g = en_next_mask;
     else if (!strcmp(what, "scalekeys"))
         g = ui.scale;
     else if (!strcmp(what, "pool"))               /* the scale, relative to the root (hex ok) */

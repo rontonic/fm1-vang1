@@ -36,7 +36,7 @@ typedef struct {
     uint8_t leds;                        /* lights: 0 off, 1 keys and the buttons' glow, 2 keys only */
     uint8_t piece;                       /* which piece */
     uint8_t keysfree;                    /* the keys (Lead 2, Notes): 0 the notes that fit, 1 all twelve */
-    uint8_t rsv0;
+    uint8_t quiet_next;                  /* Lead 2, Preview: 0 the coming chord's tones blink, 1 they don't */
     slot_t slot[NPIECES];                /* every piece as it was left (Tune and MIDI out are global) */
     uint8_t rsv[16];                     /* room to grow */
 } project_t;

@@ -106,6 +106,9 @@ extern volatile uint8_t en_chord_root;         /* the chord's root, MIDI pitch c
 extern volatile uint16_t en_form;              /* the hymn's written chord: (place + 1) * 16 + key root, else 0 */
 extern volatile uint8_t en_chord_n;            /* its distinct tones, as the pad voices them: 2 to 4 */
 extern volatile float en_drift;                /* 0..1: how far to the next chord */
+extern volatile uint16_t en_next_mask;         /* (UI) in the last bar before a chord change: bit pc, the tones
+                                                * the coming chord has and this one has not; else 0 */
+extern volatile uint8_t en_next_on;            /* .. their blink: on and off once a quarter note */
 extern volatile float en_pad_level, en_bass_level;
 extern volatile uint8_t en_loop_pos[EN_NLOOP];
 extern volatile int8_t en_loop_note[EN_NLOOP][EN_LOOP_MAX];   /* -1 rest, else the slot's offset */
