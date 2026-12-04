@@ -45,7 +45,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Echo", 0, 100, 45},     {"Echo time", 0, 5, 3},   {"Reverb", 0, 100, 65},   {"Size", 0, 100, 80},
     {"Bright", 0, 100, 40},   {"Swell", 0, 100, 60},    {"Lead tone", 0, 100, 50}, {"Motion", 0, 100, 50},
     {"Tune", -50, 50, 0},     {"MIDI out", 0, 1, 1},    {"Tempo", 30, 120, 72},   {"Root", 0, 11, 2},
-    {"Mode", 0, EN_NMODES - 1, 1}, {"Lead oct", -2, 2, 0}, {"Pad tone", 0, 4, 0},
+    {"Mode", 0, EN_NMODES - 1, 1}, {"Lead oct", -2, 2, 0}, {"Pad tone", 0, 5, 0},
     {"Bass oct", -1, 1, 0},   {"Glide", 0, 100, 20},    {"Fifth", 0, 100, 35},
     {"City", 0, 100, 5},      {"Rain", 0, 100, 20},
     {"Machine", 0, 100, 10},  {"Voice", 0, 2, 0},     {"Keys", 0, 3, 0},
@@ -64,7 +64,7 @@ static const struct {
     {"Los Angeles", {60, 65, 45, 25, 40, 35, 12, 0, 45, 3, 65, 80, 40, 50, 35, 50, 0, 1, 72, 2, 1, 0, 0, 0, 0, 35, 5, 20, 10, 1, 1, 0}},
     {"Off-World",   {40, 80, 15, 35, 30, 25, 30, 0, 65, 4, 80, 92, 22, 70, 8, 35, 0, 1, 60, 0, 5, -1, 1, 0, 0, 0, 15, 0, 0, 0, 0, 0}},
     {"Pyramid",     {65, 0, 45, 25, 20, 20, 15, 0, 25, 5, 80, 90, 70, 45, 25, 55, 0, 1, 56, 5, 3, 0, 2, -1, 0, 25, 0, 0, 0, 0, 0, 0}},
-    {"Neon",        {52, 55, 55, 35, 35, 40, 30, 0, 30, 0, 60, 75, 68, 30, 30, 55, 0, 1, 96, 9, 1, 0, 2, 0, 0, 45, 20, 40, 0, 0, 2, 0}},
+    {"Neon",        {52, 55, 55, 35, 35, 40, 30, 0, 30, 0, 60, 75, 68, 30, 30, 55, 0, 1, 96, 9, 1, 0, 5, 0, 0, 45, 20, 40, 0, 0, 2, 0}},
     {"Implants",    {45, 30, 55, 35, 20, 5, 8, 0, 40, 3, 70, 85, 35, 65, 30, 70, 0, 1, 64, 7, 5, 0, 3, 0, 0, 45, 75, 30, 55, 0, 0, 0}},
     {"Replicant",   {60, 45, 52, 30, 20, 30, 35, 0, 70, 4, 75, 97, 12, 85, 12, 85, 0, 1, 50, 4, 2, -1, 3, -1, 0, 15, 0, 0, 0, 0, 0, 0}},
     {"Tears",       {55, 72, 40, 25, 22, 15, 0, 0, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 4, 0, 25, 0, 0, 40, 0, 2, 3, 1}},
@@ -113,7 +113,7 @@ void en_param_text(int i, int v, char *b)
     else if (i == P_MIDI)
         s = ONOFF[v ? 1 : 0];
     else if (i == P_PADTONE)
-        s = v == 4 ? "Velvet" : v == 3 ? "Choir" : v == 2 ? "Strings" : v ? "Pad" : "Brass";
+        s = v == 5 ? "Hollow" : v == 4 ? "Velvet" : v == 3 ? "Choir" : v == 2 ? "Strings" : v ? "Pad" : "Brass";
     else if (i == P_LEADVOICE)
         s = v == 2 ? "Ribbon" : v ? "Sax" : "Synth";
     else if (i == P_KEYS)
@@ -427,9 +427,11 @@ typedef struct {
     float on, ix, sub, fade;                    /* Velvet: seconds on this note; the FM index's envelope; the
                                                  * share of the sine an octave down; a tail's fade, per second */
     uint8_t voices;                             /* this breath's colour: 0 Brass, 1 Pad, 2 Strings, 3 Choir,
-                                                 * 4 Velvet */
+                                                 * 4 Velvet, 5 Hollow */
 } pad_t;
 #define VELVET 4
+#define HOLLOW 5
+static float hsweep;                            /* Hollow: its filters' slow sweep, 0..1 */
 static uint32_t noise = 22222u;
 static inline float white(void)
 {
@@ -564,6 +566,7 @@ static void pad_leave(void)
 #define CHOIR_K1 0.20f
 #define CHOIR_K2 0.17f
 #define CHOIR_GAIN 1.9f
+#define HOLLOW_GAIN 0.155f
 /* Velvet: two FM pairs a voice, 8 cents apart and a little apart in stereo, in the manner of two layered
  * patches on a CS-80. No filter: the index is the brightness, opening over a couple of seconds from a
  * dark velvet to a warm brass and closing far more slowly than the note leaves */
@@ -666,7 +669,7 @@ static void pad_coefs(pad_t *v, int i)          /* every 32 samples: the breath,
         velvet_coefs(v, f, n);
         return;
     }
-    det = v->voices == 2 ? 0.0052f : v->voices ? 0.0046f : 0.0029f;     /* about +-9, +-8 or +-5 cents */
+    det = v->voices == 2 ? 0.0052f : v->voices == HOLLOW ? 0.0034f : v->voices ? 0.0046f : 0.0029f;     /* about +-9, +-8 or +-5 cents */
     if (hymn_on())
         det = 0.0017f;                          /* +-3 cents: a slow, calm beating */
     v->inc[0] = f * (1.0f - det) * (1.0f / EN_SR);
@@ -686,6 +689,15 @@ static void pad_coefs(pad_t *v, int i)          /* every 32 samples: the breath,
         float open = 0.55f * br + 0.35f * v->fe + 0.12f * sine(v->vib);
         svf_coefs(v->c1, 420.0f * fm_exp2f(0.8f * open), CHOIR_K1);
         svf_coefs(v->c2, 880.0f * fm_exp2f(0.45f * open), CHOIR_K2);
+        return;
+    }
+    if (v->voices == HOLLOW) {                  /* hollow: one resonant filter, sweeping slowly, each voice
+                                                 * a quarter turn behind the one before */
+        float ph = hsweep + 0.25f * (float)i;
+        if (ph >= 1.0f)
+            ph -= 1.0f;
+        cut = fm_clampf(cut * fm_exp2f(0.95f * sine(ph) - 0.35f), 120.0f, 5000.0f);
+        svf_coefs(v->c1, cut, 0.5f);
         return;
     }
     svf_coefs(v->c1, cut, v->voices ? 1.4f : 0.85f);      /* k: the damping, 1 / Q */
@@ -1418,7 +1430,7 @@ static void celesta_voice(int n, float vel, int32_t wait)
     v->cinc = mtof((float)n) * (1.0f / EN_SR);
     v->minc = 4.0f * v->cinc;
     v->dinc = v->tine = v->hk = 0.0f;
-    v->amp = 0.98f * vel * fm_clampf(1.0f - (float)(n - 80) * 0.022f, 0.6f, 1.1f);   /* the top ones softer */
+    v->amp = 0.83f * vel * fm_clampf(1.0f - (float)(n - 80) * 0.022f, 0.6f, 1.1f);   /* the top ones softer */
     t60 = fm_clampf(5.6f - (float)(n - 74) * 0.12f, 3.0f, 6.0f);
     v->adec = fm_expf(-6.9f / (t60 * EN_SR));
     v->att = 0.0f;
@@ -2587,7 +2599,7 @@ EN_INLINE float edge_saw(float t, float dt, float idt)  /* blep_saw, its step's 
     return y;
 }
 
-/* kind: the colour, 0 Brass, 1 Pad, 2 Strings, 3 Choir; constant at each use, so each gets its own loop */
+/* kind: the colour, 0 Brass, 1 Pad, 2 Strings, 3 Choir, 4 Hollow (Velvet has its own loop); constant at each use, so each gets its own loop */
 EN_INLINE void pad_loop(const pad_t *v, padrun_t *r, uint32_t j, uint32_t end, const int kind)
 {
     float p0 = r->p0, p1 = r->p1, ps = r->ps, amp = r->amp, s0 = r->s0, s1 = r->s1, s2 = r->s2, s3 = r->s3;
@@ -2599,7 +2611,16 @@ EN_INLINE void pad_loop(const pad_t *v, padrun_t *r, uint32_t j, uint32_t end, c
         float x, v1, v2, v3, sub = 0.0f;
         if (kind != 2)
             sub = ps < 0.5f ? 4.0f * ps - 1.0f : 3.0f - 4.0f * ps;
-        if (kind == 2) {                        /* strings: two pulses whose widths drift apart, no sub */
+        if (kind == 4) {                        /* hollow: two square waves, only the odd harmonics, over a
+                                                 * triangle an octave down */
+            float q0 = p0 + 0.5f, q1 = p1 + 0.5f;
+            if (q0 >= 1.0f)
+                q0 -= 1.0f;
+            if (q1 >= 1.0f)
+                q1 -= 1.0f;
+            x = HOLLOW_GAIN * (edge_saw(p0, inc0, idt0) - edge_saw(q0, inc0, idt0)
+                               + edge_saw(p1, inc1, idt1) - edge_saw(q1, inc1, idt1)) + 0.22f * sub;
+        } else if (kind == 2) {                 /* strings: two pulses whose widths drift apart, no sub */
             float q0 = p0 + pw0, q1 = p1 + pw1;
             if (q0 >= 1.0f)
                 q0 -= 1.0f;
@@ -2710,6 +2731,8 @@ EN_RAM static void pad_run(const pad_t *v, padrun_t *r, uint32_t j, uint32_t end
         pad_loop(v, r, j, end, 1);
     else if (v->voices == 2)
         pad_loop(v, r, j, end, 2);
+    else if (v->voices == HOLLOW)
+        pad_loop(v, r, j, end, 4);
     else
         pad_loop(v, r, j, end, 3);
 }
@@ -2727,6 +2750,9 @@ static void render_pad(uint32_t n)
     pad_gain += (pad_gate - pad_gain) * fm_minf((float)n / ((pad_gate > 0.0f ? 2.0f : 5.0f) * EN_SR), 1.0f);
     float air = 0.0f;
     int k;
+    hsweep += (float)n * (1.0f / (11.0f * EN_SR));          /* one sweep in about eleven seconds */
+    if (hsweep >= 1.0f)
+        hsweep -= 1.0f;
     for (k = 0; k < 2 * EN_NPAD; k++) {
         pad_t *v = k < EN_NPAD ? &pad[k] : &tail[k - EN_NPAD];
         padrun_t r;
