@@ -332,7 +332,7 @@ static void set_piece(int i)                    /* the piece playing kept as it 
     project_apply();
     en_seed(plat_ms());
     en_regrow();
-    say_as("PIECE", piece_name(proj.piece), 0);
+    say_as("SCENE", piece_name(proj.piece), 0);
     sp_piece();                                  /* a screen reader: the piece with its key and tempo */
     mark_dirty();
 }
@@ -981,7 +981,7 @@ static int help_lines(int b, const char *l[HELP_LINES])
     case B_REC: L("FREEZE: THE CHORD HOLDS"); L(" AND THE REVERB RINGS ON"); L("AGAIN: THAW"); break;
     case B_OCTDN: L("THE LEAD AN OCTAVE DOWN"); L("KEY HELD: RIBBON FALL"); L("WITH OCT+, 5 S: UPDATE MODE"); break;
     case B_OCTUP: L("THE LEAD AN OCTAVE UP"); L("WITH OCT-, 5 S: UPDATE MODE"); break;
-    case B_SAVE: L("SAVES ALL EIGHT PIECES"); L("KEEP HOLDING: THE PIECE"); L(" BACK TO ITS RECIPE"); break;
+    case B_SAVE: L("SAVES ALL EIGHT SCENES"); L("KEEP HOLDING: THE SCENE"); L(" BACK TO ITS RECIPE"); break;
     default: break;
     }
 #undef L
@@ -1289,7 +1289,7 @@ static void sp_page(int all)
     }
     if (!all)
         return;
-    sp_cat(". Piece ");
+    sp_cat(". Scene ");
     sp_cat(piece_name(proj.piece));
     sp_cat(", ");
     sp_cat(EN_NOTE_NAME[proj.par[P_ROOT]]);
@@ -1372,7 +1372,7 @@ static void sp_piece_text(void)                /* "PIECE Departures, C# Ionian, 
 {
     sp_n = 0;
     sp_buf[0] = 0;
-    sp_cat("PIECE ");
+    sp_cat("SCENE ");
     sp_cat(piece_name(proj.piece));
     sp_cat(", ");
     sp_cat(EN_NOTE_NAME[proj.par[P_ROOT]]);

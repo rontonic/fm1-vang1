@@ -3,7 +3,7 @@
 wait 200
 listen
 wait 100
-said Movement page: Tempo 72, Evolve 35, Motion 50, Drift 28 seconds. Piece Los Angeles, D Aeolian, growing
+said Movement page: Tempo 72, Evolve 35, Motion 50, Drift 28 seconds. Scene Los Angeles, D Aeolian, growing
 # (the garden follows, queued: the chord, how far to the next, the scale from the root up)
 listen
 where
@@ -69,11 +69,11 @@ said MODE Phrygian
 turn ALGO -1
 said MODE Aeolian
 turn PRESET 1
-said PIECE Off-World, C Aeolian, tempo 60
+said SCENE Off-World, C Aeolian, tempo 60
 wait 300
 unsaid Level
 turn PRESET -1
-said PIECE Los Angeles, D Aeolian, tempo 74
+said SCENE Los Angeles, D Aeolian, tempo 74
 wait 300
 # the buttons' messages, said once
 tap REC
@@ -97,7 +97,7 @@ said NEXT CHORD ON THE BAR
 # a help card: its button, then its lines
 press SAVE
 wait 1000
-said SAVE button. SAVES ALL EIGHT PIECES. KEEP HOLDING: THE PIECE BACK TO ITS RECIPE
+said SAVE button. SAVES ALL EIGHT SCENES. KEEP HOLDING: THE SCENE BACK TO ITS RECIPE
 release SAVE
 tap SAVE
 said SAVED
@@ -121,4 +121,4 @@ wait 1000
 said Tempo 74
 # WHERE: everything again
 where
-said Movement page: Tempo 74, Evolve 35, Motion 50, Drift 48 seconds. Piece Los Angeles, D Aeolian, resting
+said Movement page: Tempo 74, Evolve 35, Motion 50, Drift 48 seconds. Scene Los Angeles, D Aeolian, resting

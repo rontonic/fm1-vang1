@@ -4,16 +4,21 @@
 
 **[Try it in your browser](https://rontonic.github.io/fm1-vang1/)**
 
+**What does a small synthesizer dream of?** fm1-vang1 is a generative ambient synth for the
+M-VAVE FM-1: a replicant of AMB-1, brought to life with memories of a future city in the rain.
+Inspired by the film music of Vangelis, it makes its own soundscapes in real time, never quite the
+same. Shape the dream with the knobs, or play your way into it.
+
 fm1-vang1 is a fork of **[AMB-1](https://github.com/charlesvestal/fm1-amb) by Charles Vestal**, a
 generative ambient machine for the M-VAVE FM-1. The instrument, its structure and the platform it
 runs on are his work and that of the projects it builds on (see [Credits](#credits)). fm1-vang1 changes
-the sound and the pieces into a homage to the film-score mood of Vangelis. The instrument composes
-in real time, and the keys let you add a lead voice of your own.
+the sound and the scenes into a homage to the film-score mood of Vangelis. It plays eight
+scenes, and the keys let you add a lead voice of your own.
 
 ## What differs from AMB-1
 
-- Eight new pieces: Los Angeles, Off-World, Pyramid, Neon, Implants, Replicant, Tears and Orion.
-- Tears follows a fixed chord form (intro, theme, climax, outro); the other pieces are generative.
+- Eight new scenes: Los Angeles, Off-World, Pyramid, Neon, Implants, Replicant, Tears and Orion.
+- Tears follows a fixed chord form (intro, theme, climax, outro); the other scenes are generative.
 - The celesta has its own level (Lead 2 page; in the browser under Lead and keys). Seven pad instruments: Brass, Pad, Strings, Choir, Velvet (two layered FM pairs; the default on Tears), Hollow (square waves under a slow resonant sweep; the default on Neon) and Iron (a cold FM brass that swells on every chord; the default on Los Angeles).
 - Los Angeles follows a written form (Style: Monument) over an unmoving D: Dm, Bb/D, Gm/D, Dm, Dm7, Bb/D and Gm/D, with a low rumble under it.
 - Electric-piano, glass and celesta voices, a synth, reed-like or ribbon (FM) lead, and chord changes that cross over slowly.
