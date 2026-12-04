@@ -7,8 +7,8 @@
 fm1-vang1 is a fork of **[AMB-1](https://github.com/charlesvestal/fm1-amb) by Charles Vestal**, a
 generative ambient machine for the M-VAVE FM-1. The instrument, its structure and the platform it
 runs on are his work and that of the projects it builds on (see [Credits](#credits)). fm1-vang1 changes
-the sound and the pieces into a homage to the film-score mood of Vangelis. It plays itself, and you
-can play a lead over it.
+the sound and the pieces into a homage to the film-score mood of Vangelis. The instrument composes
+in real time, and the keys let you add a lead voice of your own.
 
 ## What differs from AMB-1
 
