@@ -1894,6 +1894,12 @@ static uint32_t key_mask(void)                  /* the pitch classes a key sound
     int i;
     if (player.free)
         return 0xFFFu;
+    if (grain_on()) {                           /* what sits well over this chord, and the chord itself: the keys that fit */
+        m = HYMN[hstate].sing;
+        m = ((m << r) | (m >> (12u - r))) & 0xFFFu;
+        i = HYMN[hstate].tones;
+        return m | (((((uint32_t)i << r) | ((uint32_t)i >> (12u - r)))) & 0xFFFu);
+    }
     if (still_on()) {                           /* the scale and the chord; where the chord steps outside the
                                                  * scale, the scale's notes a semitone either side give way */
         uint32_t t = HYMN[hstate].tones, out;
