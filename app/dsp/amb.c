@@ -3361,10 +3361,16 @@ static void space_step(uint32_t n)              /* once a chunk: the arc, its la
         tg[SP_SHIM] = sstep(p, 0.32f, 0.50f) * (1.0f - sstep(p, 0.68f, 0.82f));
         tg[SP_BELLS] = sstep(p, 0.30f, 0.45f) * (1.0f - sstep(p, 0.70f, 0.82f));
         tg[SP_WIND] = 0.4f + 0.6f * tg[SP_OPEN];
+        {   /* the very end: the drone and the wind settle too, to a third, so the round closes and the next begins */
+            const float end = 1.0f - 0.7f * sstep(p, 0.93f, 1.0f);
+            tg[SP_ROOT] *= end;
+            tg[SP_LOW] *= end;
+            tg[SP_WIND] *= end;
+        }
         sp_lead = p > 0.34f && p < 0.74f;
     }
-    for (i = 0; i < SP_N; i++)
-        sp[i] += (tg[i] - sp[i]) * k;
+    for (i = 0; i < SP_N; i++)                  /* (the pad and the bass come back slowly: in over about ten seconds) */
+        sp[i] += (tg[i] - sp[i]) * ((i == SP_PAD || i == SP_BASS) && tg[i] > sp[i] ? k * 0.3f : k);
 }
 
 EN_RAM static void tone_run(uint32_t n, float *phase, float inc, float a0, float a1, float h2, float gl, float gr, float rs)
