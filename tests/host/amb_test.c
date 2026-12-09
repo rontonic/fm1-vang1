@@ -470,7 +470,7 @@ int main(void)
         en_init();
     }
 
-    /* Deep Space: Dm(add9) and Bbm(add9) by turns, sixteen bars each, the bass on D and Bb, the melody on F E A and F C */
+    /* Deep Space: Dm(add9) and Bbmaj7 by turns, sixteen bars each, the bass on D and Bb, the melody on F E A */
     {
 #define PC(a) (1u << (a))
         int16_t par[P_NPARAMS];
@@ -496,7 +496,7 @@ int main(void)
             for (steps = 0; steps < 20000 && changes < 8; steps++) {
                 run(0.05f);
                 if (strcmp(was, en_chord_label())) {
-                    bad_name += strcmp(en_chord_label(), !strcmp(was, "Dm(add9)") ? "Bbm(add9)" : "Dm(add9)") != 0;
+                    bad_name += strcmp(en_chord_label(), !strcmp(was, "Dm(add9)") ? "Bbmaj7" : "Dm(add9)") != 0;
                     if (last && (en_bars - last + 1u) % 256u > 2u) {   /* (the form ends on Dm and begins on it: 32 bars there) */
                         bad_len++;
                         printf("  space chord %s after %u sixteenths at %d\n", was, (unsigned)(en_bars - last), tempo);
@@ -507,9 +507,9 @@ int main(void)
                 }
             }
             CHECK(changes == 8, "space: %d changes at %d", changes, tempo);
-            CHECK(!(midi_pcs[0] & ~(PC(2) | PC(4) | PC(5) | PC(9) | PC(10) | PC(1) | PC(0))), "space: the pad outside its chords: %x", midi_pcs[0]);
+            CHECK(!(midi_pcs[0] & ~(PC(2) | PC(4) | PC(5) | PC(9) | PC(10))), "space: the pad outside its chords: %x", midi_pcs[0]);
             CHECK(!(midi_pcs[2] & ~(PC(2) | PC(10))) && (midi_pcs[2] & PC(2)) && (midi_pcs[2] & PC(10)), "space: the bass is not D and Bb: %x", midi_pcs[2]);
-            CHECK(!((midi_pcs[1] | midi_pcs[3]) & ~(PC(4) | PC(5) | PC(9) | PC(0))), "space: bells or lead off F E A C: %x %x", midi_pcs[1], midi_pcs[3]);
+            CHECK(!((midi_pcs[1] | midi_pcs[3]) & ~(PC(4) | PC(5) | PC(9))), "space: bells or lead off F E A: %x %x", midi_pcs[1], midi_pcs[3]);
             heard |= midi_pcs[3];
             changes = 0;
         }

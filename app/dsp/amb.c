@@ -1028,17 +1028,18 @@ static const struct {
     {2, "m7", 7, E_ | G_ | B_ | D_, {-3, 2, 5, 12}, D_ | E_ | G_ | A_ | B_, 0, 3},
     {5, "sus2", 0, G_ | A_ | D_, {-7, 0, 7, 12}, D_ | E_ | G_ | A_ | B_ | C_, 0, 3},
     {10, "maj7", 7, C_ | E_ | G_ | B_, {-7, -2, 2, 9}, D_ | E_ | G_ | A_ | B_ | C_, 0, 3},
-    /* deep space (Style: Space), from H_SPACE: two chords only, Dm(add9) and Bbm(add9), sixteen bars each, the tones
-     * spread wide: the root low, the third and fifth an octave and more above it, the ninth on top a semitone from
-     * the third (E over F, C under Db): cold and clear. F, in both, is held through by a glass voice. Seven chords
-     * make the arc (about seven minutes at 64): the music grows in the drone, the filter and the reverb, not in the
-     * chords. sing: the lone melody's notes, F E A over Dm, F and C over Bbm */
+    /* deep space (Style: Space), from H_SPACE: two chords only, Dm(add9) and Bbmaj7, sixteen bars each, the tones
+     * spread wide: the root low, the third and fifth an octave and more above it, on top Dm's ninth (E over F: cold
+     * and clear) and Bbmaj7's third. The two share D, F and A: F4 and A4 stay where they are, and only the root
+     * (D3 to Bb2) and the top (E5 to D5) move. F is held through by a glass voice as well. Seven chords make the arc
+     * (about seven minutes at 64): the music grows in the drone, the filter and the reverb, not in the chords.
+     * sing: the lone melody's notes, F E A over both (E over Bbmaj7: its #11) */
     {0, "m(add9)", 0, D_ | F_ | A_ | E_, {-12, 3, 7, 14}, E_ | F_ | A_, 0, 16},
-    {8, "m(add9)", 8, Bb_ | CS_ | F_ | C_, {-16, -1, 3, 10}, F_ | C_, 0, 16},
+    {8, "maj7", 8, Bb_ | D_ | F_ | A_, {-16, 3, 7, 12}, E_ | F_ | A_, 0, 16},
     {0, "m(add9)", 0, D_ | F_ | A_ | E_, {-12, 3, 7, 14}, E_ | F_ | A_, 0, 16},
-    {8, "m(add9)", 8, Bb_ | CS_ | F_ | C_, {-16, -1, 3, 10}, F_ | C_, 0, 16},
+    {8, "maj7", 8, Bb_ | D_ | F_ | A_, {-16, 3, 7, 12}, E_ | F_ | A_, 0, 16},
     {0, "m(add9)", 0, D_ | F_ | A_ | E_, {-12, 3, 7, 14}, E_ | F_ | A_, 0, 16},
-    {8, "m(add9)", 8, Bb_ | CS_ | F_ | C_, {-16, -1, 3, 10}, F_ | C_, 0, 16},
+    {8, "maj7", 8, Bb_ | D_ | F_ | A_, {-16, 3, 7, 12}, E_ | F_ | A_, 0, 16},
     {0, "m(add9)", 0, D_ | F_ | A_ | E_, {-12, 3, 7, 14}, E_ | F_ | A_, 0, 16},
 };
 #undef T
