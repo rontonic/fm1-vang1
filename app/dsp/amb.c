@@ -448,6 +448,8 @@ static const float PAD_PAN[EN_NPAD] = {-0.55f, -0.18f, 0.18f, 0.55f};
 static const float BREATH[EN_NPAD] = {1.0f, 1.21f, 1.43f, 1.67f};    /* unequal cycles, as 2/1's 12..20 s loops */
 static const float START_T[EN_NPAD] = {0.0f, 0.9f, 0.82f, 0.95f};    /* the first breaths overlap */
 #define PAD_DT (32.0f / EN_SR)                  /* seconds between a voice's control updates */
+static float pad_sub;                           /* Grain: the lowest pad voice's octave-down sine */
+#define PAD_SUB 0.3f
 #define PAD_LEVEL 0.95f                         /* the voices' level into the mix */
 static float arcm;                              /* the slow arc, -1 sparse .. +1 full, times Motion */
 
@@ -1013,14 +1015,14 @@ static const struct {
      * and A minor at once. Only D E F G A B C (D Dorian, A minor, C major: no black keys), the bass going D, A, D, A
      * ..., one chord after the other, and nothing for the lead or the keys a semitone from a tone of the chord. len: how many
      * bars the chord stays (not percent), on the bar and on a MIDI clock's too */
-    {0, "m7", 0, D_ | F_ | A_ | C_, {-5, 0, 3, 10}, D_ | F_ | G_ | A_ | C_, 0, 2},
-    {7, "m7", 7, A_ | C_ | E_ | G_, {-5, 2, 5, 10}, D_ | E_ | G_ | A_ | C_, 0, 2},
-    {3, "maj7", 0, F_ | A_ | C_ | E_, {-9, -2, 2, 7}, D_ | E_ | F_ | G_ | A_ | C_, 0, 2},
-    {7, "m9", 7, A_ | C_ | E_ | G_ | B_, {-5, 2, 5, 9}, D_ | E_ | G_ | A_ | B_ | C_, 0, 2},
-    {0, "sus2", 0, D_ | E_ | A_, {-5, 0, 2, 7}, D_ | E_ | G_ | A_ | B_ | C_, 0, 2},
-    {2, "m7", 7, E_ | G_ | B_ | D_, {-3, 2, 5, 12}, D_ | E_ | G_ | A_ | B_, 0, 2},
-    {5, "sus2", 0, G_ | A_ | D_, {-7, 0, 7, 12}, D_ | E_ | G_ | A_ | B_ | C_, 0, 2},
-    {10, "maj7", 7, C_ | E_ | G_ | B_, {-7, -2, 2, 9}, D_ | E_ | G_ | A_ | B_ | C_, 0, 2},
+    {0, "m7", 0, D_ | F_ | A_ | C_, {-5, 0, 3, 10}, D_ | F_ | G_ | A_ | C_, 0, 3},
+    {7, "m7", 7, A_ | C_ | E_ | G_, {-5, 2, 5, 10}, D_ | E_ | G_ | A_ | C_, 0, 3},
+    {3, "maj7", 0, F_ | A_ | C_ | E_, {-9, -2, 2, 7}, D_ | E_ | F_ | G_ | A_ | C_, 0, 3},
+    {7, "m9", 7, A_ | C_ | E_ | G_ | B_, {-5, 2, 5, 9}, D_ | E_ | G_ | A_ | B_ | C_, 0, 3},
+    {0, "sus2", 0, D_ | E_ | A_, {-5, 0, 2, 7}, D_ | E_ | G_ | A_ | B_ | C_, 0, 3},
+    {2, "m7", 7, E_ | G_ | B_ | D_, {-3, 2, 5, 12}, D_ | E_ | G_ | A_ | B_, 0, 3},
+    {5, "sus2", 0, G_ | A_ | D_, {-7, 0, 7, 12}, D_ | E_ | G_ | A_ | B_ | C_, 0, 3},
+    {10, "maj7", 7, C_ | E_ | G_ | B_, {-7, -2, 2, 9}, D_ | E_ | G_ | A_ | B_ | C_, 0, 3},
 };
 #undef T
 #undef D_
@@ -2845,7 +2847,7 @@ EN_RAM static void pad_bus(uint32_t n)
 /* one pad voice, up to 32 samples between two looks at its coefficients */
 typedef struct {
     float p0, p1, ps, amp, s0, s1, s2, s3, tgt;
-    float gl, gr, sawk, sink, pw0, pw1, idt0, idt1;     /* idt: 1 / inc, so the edges need no divide */
+    float gl, gr, sawk, sink, ssub, pw0, pw1, idt0, idt1;     /* idt: 1 / inc, so the edges need no divide */
     float gl2, gr2;                                     /* Velvet: the second layer's place */
 } padrun_t;
 
@@ -2866,7 +2868,7 @@ EN_INLINE float edge_saw(float t, float dt, float idt)  /* blep_saw, its step's 
 EN_INLINE void pad_loop(const pad_t *v, padrun_t *r, uint32_t j, uint32_t end, const int kind)
 {
     float p0 = r->p0, p1 = r->p1, ps = r->ps, amp = r->amp, s0 = r->s0, s1 = r->s1, s2 = r->s2, s3 = r->s3;
-    const float tgt = r->tgt, gl = r->gl, gr = r->gr, sawk = r->sawk, sink = r->sink, pw0 = r->pw0,
+    const float tgt = r->tgt, gl = r->gl, gr = r->gr, sawk = r->sawk, sink = r->sink, ssub = r->ssub, pw0 = r->pw0,
                 pw1 = r->pw1, oct = kind == 3 ? 2.0f : 1.0f,                    /* the choir sings an octave up */
                 inc0 = v->inc[0] * oct, inc1 = v->inc[1] * oct, idt0 = r->idt0 / oct, idt1 = r->idt1 / oct,
                 a0 = v->c1[0], a1 = v->c1[1], a2 = v->c1[2], b0 = v->c2[0], b1 = v->c2[1], b2 = v->c2[2];
@@ -2891,6 +2893,8 @@ EN_INLINE void pad_loop(const pad_t *v, padrun_t *r, uint32_t j, uint32_t end, c
                 q1 -= 1.0f;
             x = STRING_GAIN * (edge_saw(p0, inc0, idt0) - edge_saw(q0, inc0, idt0)
                                + edge_saw(p1, inc1, idt1) - edge_saw(q1, inc1, idt1));
+            if (ssub > 0.0f)                    /* Grain: the lowest voice with a soft sine an octave below it */
+                x += ssub * sine(ps);
         } else
             x = sawk * (edge_saw(p0, inc0, idt0) + edge_saw(p1, inc1, idt1)) + 0.3f * sub;
         if (sink > 0.0f)                        /* the hymn: mostly the pure tone, the saws behind it */
@@ -2901,11 +2905,9 @@ EN_INLINE void pad_loop(const pad_t *v, padrun_t *r, uint32_t j, uint32_t end, c
         p1 += inc1;
         if (p1 >= 1.0f)
             p1 -= 1.0f;
-        if (kind != 2) {
-            ps += 0.5f * inc0;
-            if (ps >= 1.0f)
-                ps -= 1.0f;
-        }
+        ps += 0.5f * inc0;
+        if (ps >= 1.0f)
+            ps -= 1.0f;
         if (kind == 3) {                        /* choir: the saws through both formants side by side */
             float a, b;
             v3 = x - s1;
@@ -3045,6 +3047,7 @@ static void render_pad(uint32_t n)
     pad_gain += (pad_gate - pad_gain) * fm_minf((float)n / ((pad_gate > 0.0f ? 2.0f : 5.0f) * EN_SR), 1.0f);
     float air = 0.0f;
     int k;
+    pad_sub += ((grain_on() ? PAD_SUB : 0.0f) - pad_sub) * fm_minf((float)n * (1.0f / (1.0f * EN_SR)), 1.0f);
     hsweep += (float)n * (1.0f / (11.0f * EN_SR));          /* one sweep in about eleven seconds */
     if (hsweep >= 1.0f)
         hsweep -= 1.0f;
@@ -3080,6 +3083,7 @@ static void render_pad(uint32_t n)
         }
         r.sawk = sawk;
         r.sink = sink;
+        r.ssub = i == 0 ? pad_sub : 0.0f;
         r.pw0 = 0.34f + 0.15f * mod[i].v;
         r.pw1 = 0.52f - 0.13f * mod[(i + 1) % NMOD_PAD].v;
         for (j = 0; j < n; j += 32u) {

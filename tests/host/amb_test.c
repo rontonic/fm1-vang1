@@ -442,7 +442,7 @@ int main(void)
                 run(0.006f);
                 if (strcmp(was, en_chord_label())) {
                     CHECK(!strcmp(en_chord_label(), FORM[k = (k + 1) % 8]), "grain chord %s, not %s", en_chord_label(), FORM[k]);
-                    if (last && en_bars - last != 32u && en_bars - last != 31u && en_bars - last != 33u) {
+                    if (last && en_bars - last != 48u && en_bars - last != 47u && en_bars - last != 49u) {
                         bad_len++;
                         printf("  grain chord %s after %u sixteenths at %d\n", was, (unsigned)(en_bars - last), tempo);
                     }
@@ -457,7 +457,7 @@ int main(void)
             heard |= midi_pcs[1] | midi_pcs[3];
             changes = 0;
         }
-        CHECK(!bad_len, "grain chords not two bars: %d", bad_len);
+        CHECK(!bad_len, "grain chords not three bars: %d", bad_len);
         CHECK(heard, "grain: no bells or lead heard");
         for (p = 0; p < 4; p++)
             CHECK(en_pad_amp[p] > 0.05f, "grain: pad voice %d silent", p);
