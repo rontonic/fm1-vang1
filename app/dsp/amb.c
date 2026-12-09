@@ -3331,7 +3331,7 @@ static struct {
     float note, lvl, ph[7];
 } sdr[2];                                       /* the drone twice: the new chord's fades in while the old one fades out */
 static int sdr_cur, sdr_pc = -1;
-static float glass_ph[2], wind_s[4], wind_g, wind_gt, wind_wait, wind_c;
+static float glass_ph[2], glass_gate, wind_s[4], wind_g, wind_gt, wind_wait, wind_c;
 
 static float sstep(float x, float a, float b)
 {
@@ -3458,10 +3458,14 @@ static void render_space(uint32_t n)
             if (w[l] > 1e-4f)
                 EN_CALL(tone_run)(n, &sdr[s].ph[l], drift_inc(sdr[s].note + OFF[l], l + 2 * s, 4.0f), e0 * w[l], e1 * w[l], H2[l], GL[l], GR[l], RS[l]);
     }
-    if (sp[SP_GLASS] > 1e-4f) {                 /* the glass F: held through both chords, mostly in the room */
-        const float f = (float)(62 - ((62 - par[P_ROOT]) % 12 + 12) % 12 + 15), a = sp[SP_GLASS] * g * 0.32f * (0.75f + 0.25f * mod[8].v);
-        EN_CALL(tone_run)(n, &glass_ph[0], drift_inc(f, 5, 2.0f), a, a, 0.12f, 0.3f, 0.36f, 0.9f);
-        EN_CALL(tone_run)(n, &glass_ph[1], drift_inc(f + 19.02f, 3, 2.0f), a * 0.08f, a * 0.08f, 0.0f, 0.25f, 0.2f, 0.9f);
+    {   /* the glass F: held through both chords, mostly in the room; it goes when the music stops */
+        const float g0 = glass_gate;
+        glass_gate = fm_clampf(glass_gate + (on ? dt : -dt) * (1.0f / 4.0f), 0.0f, 1.0f);
+        if (sp[SP_GLASS] > 1e-4f && (g0 > 0.0f || glass_gate > 0.0f)) {
+            const float f = (float)(62 - ((62 - par[P_ROOT]) % 12 + 12) % 12 + 15), a = sp[SP_GLASS] * g * 0.32f * (0.75f + 0.25f * mod[8].v);
+            EN_CALL(tone_run)(n, &glass_ph[0], drift_inc(f, 5, 2.0f), a * g0, a * glass_gate, 0.12f, 0.3f, 0.36f, 0.9f);
+            EN_CALL(tone_run)(n, &glass_ph[1], drift_inc(f + 19.02f, 3, 2.0f), a * g0 * 0.08f, a * glass_gate * 0.08f, 0.0f, 0.25f, 0.2f, 0.9f);
+        }
     }
     {   /* wind: gusts come and go, the filter opening a little with each */
         const float a0 = wind_g;
