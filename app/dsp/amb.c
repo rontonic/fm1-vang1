@@ -1058,6 +1058,10 @@ static int grain_on(void)                       /* Grain: D Dorian, whatever the
 }
 static int hymn_on(void) { return tears_on() || monument_on() || grain_on(); }   /* a written form is being followed */
 static int still_on(void) { return monument_on() || grain_on(); }   /* slow chords where the notes are kept to the chord */
+static float lead_base(void)                     /* the generated lead's level: the Bells level, but in Grain (bells kept quiet there) never under Bells 50 */
+{
+    return grain_on() ? fm_maxf(bell_vol, 0.25f) : bell_vol;
+}
 static int form_first(void) { return grain_on() ? H_GRAIN : monument_on() ? H_TEARS : 0; }
 static int form_end(void) { return grain_on() ? H_N : monument_on() ? H_GRAIN : H_TEARS; }
 static float hymn_open(void) { return (float)HYMN[hstate].open100 * 0.01f; }
@@ -2087,7 +2091,7 @@ static void lead_step(uint32_t n)               /* once a chunk: the phrases */
         lead_note();
     } else {                                    /* silence: shorter with more Density */
         lead_off();
-        lead.timer = (7.0f + 14.0f * frand()) * (1.6f - dens);
+        lead.timer = (7.0f + 14.0f * frand()) * (1.6f - (grain_on() ? fm_maxf(dens, 0.5f) : dens));   /* (Grain: a phrase every 8..23 s) */
         return;
     }
     lead.left--;
@@ -3276,7 +3280,7 @@ static void render_bells(uint32_t n)
  * that comes in early. A likeness made from these, not a sampled saxophone */
 static void render_sax(uint32_t n)
 {
-    const float g = (lead.player ? fm_maxf(bell_vol, 0.4f) * 1.5f : bell_vol) * 0.30f;   /* a player is heard */
+    const float g = (lead.player ? fm_maxf(bell_vol, 0.4f) * 1.5f : lead_base()) * 0.30f;   /* a player is heard */
     const float rise = lead.player ? 0.035f : 0.07f;
     float ph = lead.ph0, amp = lead.amp, s0 = lead.s0, s1 = lead.s1, a0 = lead.a0, a1 = lead.a1, b0 = lead.b0,
           b1 = lead.b1, bite = lead.bite;
@@ -3358,7 +3362,7 @@ static void render_sax(uint32_t n)
  * of a phrase as from a ribbon, and a vibrato that comes in after the note has stood a while */
 static void render_ribbon(uint32_t n)
 {
-    const float g = (lead.player ? fm_maxf(bell_vol, 0.4f) * 1.5f : bell_vol) * 0.34f;
+    const float g = (lead.player ? fm_maxf(bell_vol, 0.4f) * 1.5f : lead_base()) * 0.34f;
     const int hy = tears_on();
     const float rise = (lead.player ? 0.05f : 0.067f) * EN_SR, fall = (lead.player ? 0.45f : hy ? 1.1f : 0.8f) * EN_SR;
     const float up = 1.0f / rise, down = 1.0f / fall;
@@ -3455,7 +3459,7 @@ static void render_ribbon(uint32_t n)
 
 static void render_lead(uint32_t n)
 {
-    const float g = (lead.player ? fm_maxf(bell_vol, 0.4f) * 1.5f : bell_vol) * 0.34f;
+    const float g = (lead.player ? fm_maxf(bell_vol, 0.4f) * 1.5f : lead_base()) * 0.34f;
     float ph0 = lead.ph0, ph1 = lead.ph1, amp = lead.amp, s0 = lead.s0, s1 = lead.s1, lp = lead.lp;
     uint32_t j;
     const int hy = tears_on();
