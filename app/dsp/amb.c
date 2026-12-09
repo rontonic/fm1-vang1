@@ -68,7 +68,7 @@ static const struct {
     {"Replicant",   {60, 45, 52, 30, 20, 30, 35, 0, 70, 4, 75, 97, 12, 85, 12, 85, 0, 1, 50, 4, 2, -1, 3, -1, 0, 15, 0, 0, 0, 0, 0, 0, 50}},
     {"Tears",       {55, 72, 40, 25, 22, 15, 0, 0, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 4, 0, 25, 0, 0, 40, 0, 2, 3, 1, 50}},
     {"Orion",       {55, 55, 60, 45, 35, 60, 15, 0, 45, 3, 70, 88, 38, 60, 30, 95, 0, 1, 52, 1, 2, 0, 0, -1, 0, 55, 10, 35, 25, 0, 0, 0, 50}},
-    {"Grain",       {65, 25, 65, 0, 20, 0, 0, 0, 25, 3, 60, 80, 30, 50, 30, 30, 0, 1, 72, 2, 1, 0, 2, -1, 0, 0, 0, 0, 0, 2, 3, 3, 22}},
+    {"Grain",       {65, 25, 40, 0, 20, 0, 0, 0, 25, 3, 60, 80, 30, 50, 30, 30, 0, 1, 72, 2, 1, 0, 2, -1, 0, 0, 0, 0, 0, 2, 3, 3, 22}},
 };
 
 const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }
@@ -3153,6 +3153,8 @@ EN_RAM static void bass_run(uint32_t n, float g, float tgt, float rate, float in
 }
 
 static float bass_gr;                           /* 0..1, Grain's bass: no sub-octave (nobody hears it) and more of the octave above */
+static float bass_m = 1.0f, bass_tg;            /* Grain's bass envelope: level 0.5..1, and the note it last settled on */
+static int bass_ph;                             /* 0 sustain, 1 release (0.6 s), 2 attack (1.4 s): the note changes at the bottom, like a pad swelling */
 static void render_bass(uint32_t n)
 {
     const float tgt = en_playing && !bass.rest ? 1.0f : 0.0f,
@@ -3164,9 +3166,33 @@ static void render_bass(uint32_t n)
         return;
     }
     bass_gr += ((grain_on() ? 1.0f : 0.0f) - bass_gr) * fm_minf((float)n * (1.0f / (1.0f * EN_SR)), 1.0f);
-    bass.note += (bass.target - bass.note) * fm_minf((float)n * glide_k * (1.0f + 5.0f * bass_gr), 1.0f);   /* Glide (in Grain: no audible slide) */
+    if (bass_gr > 0.5f) {                       /* Grain: ease out, change the note, swell back in, in step with the pads' attack */
+        const float dt = (float)n * (1.0f / EN_SR);
+        if (bass_ph == 0 && fm_fabsf(bass.target - bass_tg) > 0.5f)
+            bass_ph = 1;
+        if (bass_ph == 1) {
+            bass_m -= dt * (0.5f / 0.6f);
+            if (bass_m <= 0.5f) {
+                bass_m = 0.5f;
+                bass.note = bass_tg = bass.target;
+                bass_ph = 2;
+            }
+        } else if (bass_ph == 2) {
+            bass_m += dt * (0.5f / 1.4f);
+            if (bass_m >= 1.0f) {
+                bass_m = 1.0f;
+                bass_ph = 0;
+            }
+        }
+    } else {
+        bass_ph = 0;
+        bass_tg = bass.target;
+        bass_m += (1.0f - bass_m) * fm_minf((float)n * (1.0f / EN_SR), 1.0f);
+    }
+    if (bass_gr <= 0.5f || bass_ph == 0)
+        bass.note += (bass.target - bass.note) * fm_minf((float)n * glide_k * (1.0f + 5.0f * bass_gr), 1.0f);   /* Glide (in Grain: the envelope does the work) */
     inc = mtof(bass.note) * (1.0f / EN_SR);
-    g = bass_vol * 0.42f;
+    g = bass_vol * 0.42f * bass_m;
     if (bass_gr > 0.0f) {                       /* Grain: the low A as loud as the D above it (the ear hears a deep note less): half as much again */
         float d = ((float)(45 + 12 * par[P_BASSOCT] + 5) - bass.note) * 0.2f;
         g *= 1.0f + bass_gr * 0.5f * fm_clampf(d, 0.0f, 1.0f);
