@@ -2011,7 +2011,7 @@ static void celesta_step(uint32_t k)
 {
     float dens = (float)par[P_DENSITY] * 0.01f, u;
     int try_, n = 0;
-    if (par[P_KEYS] != KEYS_CELESTA || !en_playing || !nsteps || !par[P_CELVOL] || !par[P_DENSITY])
+    if (par[P_KEYS] != KEYS_CELESTA || !en_playing || !nsteps || !par[P_CELVOL] || !par[P_DENSITY] || grain_on())   /* (Grain has the drone instead) */
         return;
     cel_wait -= (float)k * (1.0f / EN_SR);
     if (cel_wait > 0.0f)
@@ -3210,6 +3210,79 @@ static void render_bass(uint32_t n)
     en_bass_level = bass.amp;
 }
 
+/* Drone 5ths (Grain): the root of the chord and the fifth above it, two long soft notes. When the chord changes they
+ * fade out, move, and swell back in, slowly. Two sines each (the second harmonic gives a little body), the fifth a
+ * little lower, the two apart in the stereo field, much of both into the reverb. */
+#define DRONE_LEVEL 0.04f
+static struct {
+    float ph[2], note, lvl, t;
+    int pc, st;                                 /* the root's pitch class sounding; 0 sustain, 1 fade out, 2 swell in */
+} drone;
+
+EN_RAM static void drone_run(uint32_t n, float a0, float a1, float inc0, float inc1, float breath)
+{
+    uint32_t j;
+    float p0 = drone.ph[0], p1 = drone.ph[1], a = a0;
+    const float da = (a1 - a0) / (float)n, l0 = 0.64f, r0 = 0.36f, l1 = 0.38f, r1 = 0.62f;
+    for (j = 0; j < n; j++) {
+        float x0 = (sine(p0) + 0.3f * sine(p0 * 2.0f)) * a, x1 = (sine(p1) + 0.3f * sine(p1 * 2.0f)) * a * 0.75f * breath;
+        p0 += inc0;
+        if (p0 >= 1.0f)
+            p0 -= 1.0f;
+        p1 += inc1;
+        if (p1 >= 1.0f)
+            p1 -= 1.0f;
+        a += da;
+        mixl[j] += x0 * l0 + x1 * l1;
+        mixr[j] += x0 * r0 + x1 * r1;
+        rsend[j] += (x0 + x1) * 0.45f;
+    }
+    drone.ph[0] = p0;
+    drone.ph[1] = p1;
+}
+
+static void render_drone(uint32_t n)
+{
+    const int on = grain_on() && en_playing && nsteps;
+    const float dt = (float)n * (1.0f / EN_SR);
+    float a0 = drone.lvl, inc0, inc1;
+    if (!on && drone.lvl <= 1e-5f) {
+        drone.lvl = 0.0f;
+        drone.st = 0;
+        return;
+    }
+    if (!on) {
+        drone.lvl -= dt * 0.25f;
+        drone.st = 0;
+    } else {
+        const int pc = en_chord_root % 12;
+        if (drone.st != 1 && drone.pc != pc && drone.lvl > 0.0f)
+            drone.st = 1;
+        if (drone.lvl <= 0.0f && drone.st == 0)
+            drone.pc = -1;                      /* silent: go straight to the chord */
+        if (drone.st == 1) {
+            drone.lvl -= dt * (1.0f / 2.5f);    /* out in 2.5 s */
+            if (drone.lvl <= 0.0f)
+                drone.st = 0;
+        } else if (drone.pc != pc) {
+            drone.pc = pc;
+            drone.note = (float)(48 + ((pc - 48) % 12 + 12) % 12);
+            drone.st = 2;
+        } else if (drone.lvl < 1.0f) {
+            drone.lvl += dt * (1.0f / 4.0f);    /* in over 4 s */
+        } else {
+            drone.st = 0;
+        }
+    }
+    drone.lvl = fm_clampf(drone.lvl, 0.0f, 1.0f);
+    inc0 = mtof(drone.note) * (1.0f / EN_SR);
+    inc1 = mtof(drone.note + 7.0f) * (1.0f / EN_SR);
+    if (drone.lvl > 0.0f || a0 > 0.0f) {
+        const float g = DRONE_LEVEL * (0.8f + 0.2f * mod[1].v);
+        EN_CALL(drone_run)(n, a0 * a0 * g, drone.lvl * drone.lvl * g, inc0, inc1, 0.85f + 0.15f * mod[2].v);
+    }
+}
+
 EN_RAM static void bell_run(bell_t *v, uint32_t j, uint32_t n, float g)
 {
     float cph = v->cph, mph = v->mph, amp = v->amp, idx = v->idx, att = v->att, tine = v->tine, dph = v->dph;
@@ -4275,6 +4348,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
         mixl[j] = mixr[j] = rsend[j] = esend[j] = 0.0f;
     render_pad(n);
     render_bass(n);
+    render_drone(n);
     render_bells(n);
     render_lead(n);
     render_boom(n);
