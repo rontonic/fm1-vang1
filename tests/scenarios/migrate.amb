@@ -58,3 +58,22 @@ expect par0 65
 expect par18 72
 expect par20 1
 expect par31 3
+turn PRESET 1
+wait 100
+expect piece 8
+expect par0 60
+expect par18 64
+expect par20 5
+expect par31 4
+
+# format 15 (eight scenes): all kept as they were; Deep Space, the ninth, comes from its recipe
+storev15 77
+reboot
+wait 300
+expect piece 0
+expect par0 77
+turn PRESET 8
+wait 100
+expect piece 8
+expect par0 60
+expect par31 4

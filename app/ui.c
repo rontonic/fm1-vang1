@@ -986,7 +986,7 @@ static int help_lines(int b, const char *l[HELP_LINES])
     case B_REC: L("FREEZE: THE CHORD HOLDS"); L(" AND THE REVERB RINGS ON"); L("AGAIN: THAW"); break;
     case B_OCTDN: L("THE LEAD AN OCTAVE DOWN"); L("KEY HELD: RIBBON FALL"); L("WITH OCT+, 5 S: UPDATE MODE"); break;
     case B_OCTUP: L("THE LEAD AN OCTAVE UP"); L("WITH OCT-, 5 S: UPDATE MODE"); break;
-    case B_SAVE: L("SAVES ALL EIGHT SCENES"); L("KEEP HOLDING: THE SCENE"); L(" BACK TO ITS RECIPE"); break;
+    case B_SAVE: L("SAVES ALL NINE SCENES"); L("KEEP HOLDING: THE SCENE"); L(" BACK TO ITS RECIPE"); break;
     default: break;
     }
 #undef L
@@ -1111,7 +1111,7 @@ static void draw_knobs(void)
         knob_range(k, &lo, &hi);
         v = knob_get(k);
         /* the celesta's level, greyed while the keys are something else */
-        int grain = k == P_CELVOL && proj.par[P_STYLE] == 3;     /* in Grain the same knob is the drone's level */
+        int grain = k == P_CELVOL && proj.par[P_STYLE] >= 3;     /* in Grain and Deep Space the same knob is the drone's level */
         int off = k == P_CELVOL && !grain && proj.par[P_KEYS] != 3;
         if (off)
             fill = K_OFF;
@@ -1251,7 +1251,7 @@ static void sp_value(int k)
 }
 static void sp_knob(int view, int i)           /* "Swell 60": the name the page gives it, then its value */
 {
-    sp_cat(VIEW_KNOB[view][i] == P_CELVOL && proj.par[P_STYLE] == 3 ? "Drone" : KNOB_LABEL[view][i]);
+    sp_cat(VIEW_KNOB[view][i] == P_CELVOL && proj.par[P_STYLE] >= 3 ? "Drone" : KNOB_LABEL[view][i]);
     sp_cat(" ");
     sp_value(VIEW_KNOB[view][i]);
 }

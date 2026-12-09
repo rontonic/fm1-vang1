@@ -155,7 +155,7 @@ const GROUPS = [
 const TIP = { [P.DENSITY]: "how many notes and phrases", [P.EVOLVE]: "how often things change and rest", [P.DRIFT]: "how long a chord lasts",
               [P.HITS]: "how often a distant drum sounds", [P.ECHO]: "tape echo send", [P.ETIME]: "tape loop length", [P.REVERB]: "plate send",
               [P.SIZE]: "plate decay, echo feedback", [P.BRIGHT]: "pad filter", [P.SWELL]: "breath length",
-              [P.BTONE]: "round to metallic", [P.CELVOL]: "the celesta alone (with Keys: Celesta); in Grain, the drone", [P.MOTION]: "how far it drifts and swells", [P.BASSOCT]: "the bass an octave down or up",
+              [P.BTONE]: "round to metallic", [P.CELVOL]: "the celesta alone (with Keys: Celesta); in Grain and Deep Space, the drone", [P.MOTION]: "how far it drifts and swells", [P.BASSOCT]: "the bass an octave down or up",
               [P.GLIDE]: "how slowly the bass slides to its note", [P.FIFTH]: "how often the bass leans on the fifth",
               [P.SWING]: "traffic, a passing train, craft, a far horn, glassy swells",
               [P.MACHINE]: "a machine that visits every few minutes", [P.HATS]: "rain and single drops" };
@@ -220,6 +220,10 @@ function loadStore() {
       if (s.slots.length === 7 && W.app_npieces() === 8) s.slots.push(recipe(7));   // Grain, from its recipe
       s.set = 2;
     }
+    if (s && s.slots && s.set === 2) {   // kept before Deep Space: eight scenes
+      if (s.slots.length === 8 && W.app_npieces() === 9) s.slots.push(recipe(8));   // Deep Space, from its recipe
+      s.set = 3;
+    }
     if (s && s.slots && s.slots.length === W.app_npieces() && s.slots.every((x) => x.par.length <= W.app_nparams())) {
       s.slots.forEach((x, i) => {      // kept before the bass and the pulse had their own settings: those from the recipe
         const r = recipe(i).par;
@@ -228,7 +232,7 @@ function loadStore() {
       return s;
     }
   } catch { /* none, or unreadable: the recipes */ }
-  return { piece: 0, slots: Array.from({ length: W.app_npieces() }, (_, i) => recipe(i)), tune: 0, gain: 2400, awake: false, set: 2 };
+  return { piece: 0, slots: Array.from({ length: W.app_npieces() }, (_, i) => recipe(i)), tune: 0, gain: 2400, awake: false, set: 3 };
 }
 let saveT = 0;
 function save() {
@@ -437,13 +441,13 @@ function resetPiece() {
 // ------------------------------------------------------------------ the controls: plain tables in fieldsets
 function rangeRow(p, label) {
   const tr = document.createElement("tr");
-  tr.innerHTML = `<td class="n"><label for="p${p}">${p === P.CELVOL && par(P.STYLE) === 3 ? "Drone" : label || pname(p)}</label></td><td><input type="range" id="p${p}" min="${plo(p)}" max="${phi(p)}" step="1"></td><td class="v" id="p${p}-v"></td>`;
+  tr.innerHTML = `<td class="n"><label for="p${p}">${p === P.CELVOL && par(P.STYLE) >= 3 ? "Drone" : label || pname(p)}</label></td><td><input type="range" id="p${p}" min="${plo(p)}" max="${phi(p)}" step="1"></td><td class="v" id="p${p}-v"></td>`;
   const input = tr.querySelector("input"), out = tr.querySelector(".v");
   if (TIP[p]) { tr.title = TIP[p]; input.setAttribute("aria-description", TIP[p]); }
   out.setAttribute("aria-hidden", "true");                  // the slider says its own value
   input.value = par(p);
   out.textContent = ptext(p, par(p));
-  if (p === P.CELVOL && par(P.STYLE) !== 3 && par(P.KEYS) !== 3) {   // greyed: nothing to do until Keys is Celesta (in Grain it is the drone)
+  if (p === P.CELVOL && par(P.STYLE) < 3 && par(P.KEYS) !== 3) {   // greyed: nothing to do until Keys is Celesta (in Grain and Deep Space it is the drone)
     input.disabled = true;
     tr.className = "off";
     tr.title = "Choose Keys: Celesta to use this";

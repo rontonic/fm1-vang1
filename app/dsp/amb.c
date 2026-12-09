@@ -49,11 +49,11 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Bass oct", -1, 1, 0},   {"Glide", 0, 100, 20},    {"Fifth", 0, 100, 35},
     {"City", 0, 100, 5},      {"Rain", 0, 100, 20},
     {"Machine", 0, 100, 10},  {"Voice", 0, 2, 0},     {"Keys", 0, 3, 0},
-    {"Style", 0, 3, 0},        {"Celesta", 0, 100, 50},
+    {"Style", 0, 4, 0},        {"Celesta", 0, 100, 50},
 };
 const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PARAMS[i] : &PARAMS[0]; }
 
-/* the pieces: eight recipes for the whole garden (the FM-1's PRESETS, the web app's cards). Tune and
+/* the pieces: nine recipes for the whole garden (the FM-1's PRESETS, the web app's cards). Tune and
  * MIDI out are taken from here by neither: they belong to the player, not the piece */
 /*                     Pad Bel Bas Pul  Den Evo Dri Hit  Ech ET Rev Siz  Bri Swe Ton Mot  Tun MI Tem Rt Md Oc  PT  BO Gli Fif  Swi Hat Mac Voi Key Sty
  * (PT: the pad's colour, 0 Brass, 1 Pad; BO: the bass's octave) */
@@ -69,6 +69,7 @@ static const struct {
     {"Tears",       {55, 72, 40, 25, 22, 15, 0, 0, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 4, 0, 25, 0, 0, 40, 0, 2, 3, 1, 50}},
     {"Orion",       {55, 55, 60, 45, 35, 60, 15, 0, 45, 3, 70, 88, 38, 60, 30, 95, 0, 1, 52, 1, 2, 0, 0, -1, 0, 55, 10, 35, 25, 0, 0, 0, 50}},
     {"Grain",       {65, 25, 40, 0, 20, 0, 0, 0, 25, 3, 60, 80, 30, 50, 30, 30, 0, 1, 72, 2, 1, 0, 2, -1, 0, 0, 0, 0, 0, 2, 3, 3, 70}},
+    {"Deep Space",  {60, 40, 45, 25, 25, 0, 0, 0, 20, 4, 80, 95, 30, 90, 30, 40, 0, 1, 64, 2, 5, 0, 4, -1, 0, 0, 0, 0, 0, 2, 3, 4, 70}},
 };
 
 const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }
@@ -119,7 +120,7 @@ void en_param_text(int i, int v, char *b)
     else if (i == P_KEYS)
         s = v == 3 ? "Celesta" : v == 2 ? "Glass" : v ? "Soft" : "Crisp";
     else if (i == P_STYLE)
-        s = v == 3 ? "Grain" : v == 2 ? "Monument" : v ? "Hymn" : "Free";
+        s = v == 4 ? "Space" : v == 3 ? "Grain" : v == 2 ? "Monument" : v ? "Hymn" : "Free";
     else if (i == P_MODE)
         s = EN_MODE_NAME[(unsigned)v < EN_NMODES ? v : 0];
     else if (i == P_ROOT)
@@ -448,6 +449,10 @@ static const float PAD_PAN[EN_NPAD] = {-0.55f, -0.18f, 0.18f, 0.55f};
 static const float BREATH[EN_NPAD] = {1.0f, 1.21f, 1.43f, 1.67f};    /* unequal cycles, as 2/1's 12..20 s loops */
 static const float START_T[EN_NPAD] = {0.0f, 0.9f, 0.82f, 0.95f};    /* the first breaths overlap */
 #define PAD_DT (32.0f / EN_SR)                  /* seconds between a voice's control updates */
+/* Deep Space's arc: its layers' levels, 0..1 (below, at render_space) */
+enum { SP_OPEN, SP_PAD, SP_BASS, SP_GLASS, SP_ROOT, SP_FIFTH, SP_UP, SP_LOW, SP_SHIM, SP_BELLS, SP_WIND, SP_N };
+static float sp[SP_N] = {0.0f, 1.0f, 1.0f}, sp_p;
+static int sp_lead;                             /* the lone melody may come in */
 static float pad_sub;                           /* Grain: the lowest pad voice's octave-down sine */
 #define PAD_SUB 0.3f
 #define PAD_LEVEL 0.95f                         /* the voices' level into the mix */
@@ -1023,6 +1028,18 @@ static const struct {
     {2, "m7", 7, E_ | G_ | B_ | D_, {-3, 2, 5, 12}, D_ | E_ | G_ | A_ | B_, 0, 3},
     {5, "sus2", 0, G_ | A_ | D_, {-7, 0, 7, 12}, D_ | E_ | G_ | A_ | B_ | C_, 0, 3},
     {10, "maj7", 7, C_ | E_ | G_ | B_, {-7, -2, 2, 9}, D_ | E_ | G_ | A_ | B_ | C_, 0, 3},
+    /* deep space (Style: Space), from H_SPACE: two chords only, Dm(add9) and Bbm(add9), sixteen bars each, the tones
+     * spread wide: the root low, the third and fifth an octave and more above it, the ninth on top a semitone from
+     * the third (E over F, C under Db): cold and clear. F, in both, is held through by a glass voice. Seven chords
+     * make the arc (about seven minutes at 64): the music grows in the drone, the filter and the reverb, not in the
+     * chords. sing: the lone melody's notes, F E A over Dm, F and C over Bbm */
+    {0, "m(add9)", 0, D_ | F_ | A_ | E_, {-12, 3, 7, 14}, E_ | F_ | A_, 0, 16},
+    {8, "m(add9)", 8, Bb_ | CS_ | F_ | C_, {-16, -1, 3, 10}, F_ | C_, 0, 16},
+    {0, "m(add9)", 0, D_ | F_ | A_ | E_, {-12, 3, 7, 14}, E_ | F_ | A_, 0, 16},
+    {8, "m(add9)", 8, Bb_ | CS_ | F_ | C_, {-16, -1, 3, 10}, F_ | C_, 0, 16},
+    {0, "m(add9)", 0, D_ | F_ | A_ | E_, {-12, 3, 7, 14}, E_ | F_ | A_, 0, 16},
+    {8, "m(add9)", 8, Bb_ | CS_ | F_ | C_, {-16, -1, 3, 10}, F_ | C_, 0, 16},
+    {0, "m(add9)", 0, D_ | F_ | A_ | E_, {-12, 3, 7, 14}, E_ | F_ | A_, 0, 16},
 };
 #undef T
 #undef D_
@@ -1040,6 +1057,7 @@ static const struct {
 #define H_OUTRO 13
 #define H_TEARS 16                              /* the first form's chords; the monument's follow */
 #define H_GRAIN 23                              /* and the grain's after those */
+#define H_SPACE 31                              /* and deep space's after the grain's */
 static int hstate;
 static char fixed_name[2][16];                  /* the chord's written name, for the screen */
 static volatile uint8_t fixed_i;
@@ -1056,14 +1074,19 @@ static int grain_on(void)                       /* Grain: D Dorian, whatever the
 {
     return par[P_STYLE] == 3 && nsteps == 7 && par[P_MODE] == MODE_DORIAN;
 }
-static int hymn_on(void) { return tears_on() || monument_on() || grain_on(); }   /* a written form is being followed */
-static int still_on(void) { return monument_on() || grain_on(); }   /* slow chords where the notes are kept to the chord */
+static int space_on(void)                       /* Deep Space: D minor, whatever the root; its chords are written for D */
+{
+    return par[P_STYLE] == 4 && nsteps == 7 && (par[P_MODE] == MODE_DORIAN || par[P_MODE] == MODE_AEOLIAN);
+}
+static int bed_on(void) { return grain_on() || space_on(); }   /* a bed to play over: chords by the bar, the bass kept low and even */
+static int hymn_on(void) { return tears_on() || monument_on() || bed_on(); }   /* a written form is being followed */
+static int still_on(void) { return monument_on() || bed_on(); }   /* slow chords where the notes are kept to the chord */
 static float lead_base(void)                     /* the generated lead's level: the Bells level, but in Grain (bells kept quiet there) never under Bells 50 */
 {
-    return grain_on() ? fm_maxf(bell_vol, 0.25f) : bell_vol;
+    return bed_on() ? fm_maxf(bell_vol, 0.25f) : bell_vol;
 }
-static int form_first(void) { return grain_on() ? H_GRAIN : monument_on() ? H_TEARS : 0; }
-static int form_end(void) { return grain_on() ? H_N : monument_on() ? H_GRAIN : H_TEARS; }
+static int form_first(void) { return space_on() ? H_SPACE : grain_on() ? H_GRAIN : monument_on() ? H_TEARS : 0; }
+static int form_end(void) { return space_on() ? H_N : grain_on() ? H_SPACE : monument_on() ? H_GRAIN : H_TEARS; }
 static float hymn_open(void) { return (float)HYMN[hstate].open100 * 0.01f; }
 
 /* chord i of the form, named in key root, into b (16 chars) */
@@ -1282,7 +1305,7 @@ static void pad_retarget(void)                  /* the chord's tones to the four
 static void bass_to(int pc)
 {
     int n = 36 + pc % 12 + 12 * par[P_BASSOCT];     /* C2..B2, an octave down or up */
-    if (grain_on()) {                           /* A at the bottom (A1 with BassOct -1, 55 Hz), D above it: never a D lower
+    if (bed_on()) {                             /* A at the bottom (A1 with BassOct -1, 55 Hz), D above it: never a D lower
                                                  * than a speaker or a pair of ears can follow, and only a fourth between them */
         int lo = 45 + 12 * par[P_BASSOCT];
         while (n < lo)
@@ -1314,9 +1337,9 @@ static void drift_reset(void)
     drift_total = drift_secs(par[P_DRIFT]) * (0.7f + 0.6f * frand()) * EN_SR;
     if (hymn_on())                              /* shorter and nearly even; each chord its own length */
         drift_total = drift_secs(par[P_DRIFT]) * (0.64f + 0.12f * frand()) * (float)HYMN[hstate].len * (0.01f * EN_SR);
-    if (grain_on()) {                           /* whole bars, as measured (a MIDI clock's too): the chord moves on the bar
+    if (bed_on()) {                             /* whole bars, as measured (a MIDI clock's too): the chord moves on the bar
                                                  * after the half bar left over, so it stays exactly len bars */
-        int h = hstate >= H_GRAIN && hstate < H_N ? hstate : H_GRAIN;
+        int h = hstate >= form_first() && hstate < form_end() ? hstate : form_first();
         drift_total = ((float)HYMN[h].len - 0.5f) * (bar_clock > 0.0f ? bar_clock : 16.0f * step_len);
     }
     drift_left = drift_total;
@@ -1894,7 +1917,7 @@ static uint32_t key_mask(void)                  /* the pitch classes a key sound
     int i;
     if (player.free)
         return 0xFFFu;
-    if (grain_on()) {                           /* what sits well over this chord, and the chord itself: the keys that fit */
+    if (bed_on()) {                             /* what sits well over this chord, and the chord itself: the keys that fit */
         m = HYMN[hstate].sing;
         m = ((m << r) | (m >> (12u - r))) & 0xFFFu;
         i = HYMN[hstate].tones;
@@ -2017,7 +2040,7 @@ static void celesta_step(uint32_t k)
 {
     float dens = (float)par[P_DENSITY] * 0.01f, u;
     int try_, n = 0;
-    if (par[P_KEYS] != KEYS_CELESTA || !en_playing || !nsteps || !par[P_CELVOL] || !par[P_DENSITY] || grain_on())   /* (Grain has the drone instead) */
+    if (par[P_KEYS] != KEYS_CELESTA || !en_playing || !nsteps || !par[P_CELVOL] || !par[P_DENSITY] || bed_on())   /* (Grain and Deep Space have the drone instead) */
         return;
     cel_wait -= (float)k * (1.0f / EN_SR);
     if (cel_wait > 0.0f)
@@ -2070,6 +2093,10 @@ static void lead_step(uint32_t n)               /* once a chunk: the phrases */
     lead.timer -= (float)n * (1.0f / EN_SR);
     if (lead.timer > 0.0f)
         return;
+    if (space_on() && !lead.gate && !sp_lead) { /* Deep Space: the lone melody only in the middle of the arc */
+        lead.timer = 2.0f;
+        return;
+    }
     if (tears_on()) {
         hymn_lead();
         return;
@@ -2097,7 +2124,7 @@ static void lead_step(uint32_t n)               /* once a chunk: the phrases */
         lead_note();
     } else {                                    /* silence: shorter with more Density */
         lead_off();
-        lead.timer = (7.0f + 14.0f * frand()) * (1.6f - (grain_on() ? fm_maxf(dens, 0.5f) : dens));   /* (Grain: a phrase every 8..23 s) */
+        lead.timer = (7.0f + 14.0f * frand()) * (1.6f - (bed_on() ? fm_maxf(dens, 0.5f) : dens));   /* (Grain: a phrase every 8..23 s) */
         return;
     }
     lead.left--;
@@ -2437,7 +2464,7 @@ static void apply(int p, int v)
     case P_HATS: rain_amt = (float)v * 0.01f; break;
     case P_MACHINE: machine_amt = fm_sqrtf((float)v * 0.01f); break;
     case P_DRIFT:
-        if (drift_total > 0.0f && !grain_on()) {                /* keep the progress, at the new pace */
+        if (drift_total > 0.0f && !bed_on()) {                /* keep the progress, at the new pace */
             float frac = drift_left / drift_total;
             drift_total = drift_secs(v) * EN_SR;
             drift_left = frac * drift_total;
@@ -3051,13 +3078,13 @@ static void render_pad(uint32_t n)
     uint32_t j0;
     for (j0 = 0; j0 < n; j0++)
         padl[j0] = padr[j0] = 0.0f;
-    const float g = pad_vol * PAD_LEVEL;
+    const float g = pad_vol * PAD_LEVEL * sp[SP_PAD];
     const int hy = tears_on();
     const float sawk = hy ? 0.11f + 0.17f * fm_clampf(hopen, 0.0f, 1.0f) : 0.34f, sink = hy ? 0.5f : 0.0f;
     pad_gain += (pad_gate - pad_gain) * fm_minf((float)n / ((pad_gate > 0.0f ? 2.0f : 5.0f) * EN_SR), 1.0f);
     float air = 0.0f;
     int k;
-    pad_sub += ((grain_on() ? PAD_SUB : 0.0f) - pad_sub) * fm_minf((float)n * (1.0f / (1.0f * EN_SR)), 1.0f);
+    pad_sub += ((bed_on() ? PAD_SUB : 0.0f) - pad_sub) * fm_minf((float)n * (1.0f / (1.0f * EN_SR)), 1.0f);
     hsweep += (float)n * (1.0f / (11.0f * EN_SR));          /* one sweep in about eleven seconds */
     if (hsweep >= 1.0f)
         hsweep -= 1.0f;
@@ -3127,6 +3154,9 @@ static void render_pad(uint32_t n)
         if (grain_on()) {
             float x = (300.0f * (2.0f * FM_PI / EN_SR)) * fm_exp2f(0.037f * bright);
             t = fm_minf(x / (1.0f + x), 0.42f);
+        } else if (space_on()) {                /* Deep Space: shut under the ice (240 Hz), opening over minutes to about 3 kHz */
+            float x = (240.0f * (2.0f * FM_PI / EN_SR)) * fm_exp2f(3.6f * sp[SP_OPEN] + 0.025f * (bright - 30.0f));
+            t = fm_minf(x / (1.0f + x), 0.42f);
         }
         pad_lp += (t - pad_lp) * fm_minf((float)n * (1.0f / (0.5f * EN_SR)), 1.0f);
     }
@@ -3179,20 +3209,20 @@ static void render_bass(uint32_t n)
         en_bass_level = 0.0f;
         return;
     }
-    bass_gr += ((grain_on() ? 1.0f : 0.0f) - bass_gr) * fm_minf((float)n * (1.0f / (1.0f * EN_SR)), 1.0f);
+    bass_gr += ((bed_on() ? 1.0f : 0.0f) - bass_gr) * fm_minf((float)n * (1.0f / (1.0f * EN_SR)), 1.0f);
     if (bass_gr > 0.5f) {                       /* Grain: ease out, change the note, swell back in, in step with the pads' attack */
-        const float dt = (float)n * (1.0f / EN_SR);
+        const float dt = (float)n * (1.0f / EN_SR), rel = space_on() ? 2.5f : 0.6f, att = space_on() ? 4.0f : 1.4f;   /* (Deep Space: slowly) */
         if (bass_ph == 0 && fm_fabsf(bass.target - bass_tg) > 0.5f)
             bass_ph = 1;
         if (bass_ph == 1) {
-            bass_m -= dt * (0.5f / 0.6f);
+            bass_m -= dt * (0.5f / rel);
             if (bass_m <= 0.5f) {
                 bass_m = 0.5f;
                 bass.note = bass_tg = bass.target;
                 bass_ph = 2;
             }
         } else if (bass_ph == 2) {
-            bass_m += dt * (0.5f / 1.4f);
+            bass_m += dt * (0.5f / att);
             if (bass_m >= 1.0f) {
                 bass_m = 1.0f;
                 bass_ph = 0;
@@ -3206,7 +3236,7 @@ static void render_bass(uint32_t n)
     if (bass_gr <= 0.5f || bass_ph == 0)
         bass.note += (bass.target - bass.note) * fm_minf((float)n * glide_k * (1.0f + 5.0f * bass_gr), 1.0f);   /* Glide (in Grain: the envelope does the work) */
     inc = mtof(bass.note) * (1.0f / EN_SR);
-    g = bass_vol * 0.42f * bass_m;
+    g = bass_vol * 0.42f * bass_m * sp[SP_BASS];
     if (bass_gr > 0.0f) {                       /* Grain: the low A as loud as the D above it (the ear hears a deep note less): half as much again */
         float d = ((float)(45 + 12 * par[P_BASSOCT] + 5) - bass.note) * 0.2f;
         g *= 1.0f + bass_gr * 0.5f * fm_clampf(d, 0.0f, 1.0f);
@@ -3290,6 +3320,157 @@ static void render_drone(uint32_t n)
     }
 }
 
+/* Deep Space: the music is in the drone, the filter and the room, not in the chords. Where the arc stands (the seven
+ * chords of its form, about seven minutes at 64) sets how far the pad's filter opens and which layers sound: at first
+ * only the deep bass, one dark pad and the drone's root; then the fifth, the glass F, the drone an octave up with the
+ * ninth, a shimmer of high partials heard only in the reverb, the bells and a lone melody; then back down, until the
+ * pad and the bass are gone and a deep drone on D is left. The drone's level is the Celesta knob (labelled Drone).
+ * Every layer a sine or two, pitched a few cents apart by the slow motion, so it never stands quite still */
+#define SPACE_LEVEL 0.1f
+static struct {
+    float note, lvl, ph[7];
+} sdr[2];                                       /* the drone twice: the new chord's fades in while the old one fades out */
+static int sdr_cur, sdr_pc = -1;
+static float glass_ph[2], wind_s[4], wind_g, wind_gt, wind_wait, wind_c;
+
+static float sstep(float x, float a, float b)
+{
+    x = fm_clampf((x - a) / (b - a), 0.0f, 1.0f);
+    return x * x * (3.0f - 2.0f * x);
+}
+
+static void space_step(uint32_t n)              /* once a chunk: the arc, its layers eased over a few seconds */
+{
+    const float k = fm_minf((float)n * (1.0f / (3.0f * EN_SR)), 1.0f);
+    float tg[SP_N], p;
+    int i;
+    for (i = 0; i < SP_N; i++)
+        tg[i] = 0.0f;
+    tg[SP_PAD] = tg[SP_BASS] = 1.0f;
+    sp_lead = 0;
+    if (space_on()) {
+        p = fm_clampf(((float)(hstate - H_SPACE) + en_drift) * (1.0f / (float)(H_N - H_SPACE)), 0.0f, 1.0f);
+        sp_p = p;
+        tg[SP_OPEN] = sstep(p, 0.08f, 0.55f) * (1.0f - sstep(p, 0.62f, 0.88f));
+        tg[SP_PAD] = tg[SP_BASS] = 1.0f - sstep(p, 0.87f, 0.95f);
+        tg[SP_LOW] = sstep(p, 0.87f, 0.95f);
+        tg[SP_GLASS] = sstep(p, 0.12f, 0.24f) * (1.0f - sstep(p, 0.80f, 0.90f));
+        tg[SP_ROOT] = 0.55f + 0.45f * sstep(p, 0.0f, 0.3f);
+        tg[SP_FIFTH] = sstep(p, 0.10f, 0.28f) * (1.0f - sstep(p, 0.84f, 0.92f));
+        tg[SP_UP] = sstep(p, 0.26f, 0.44f) * (1.0f - sstep(p, 0.70f, 0.85f));
+        tg[SP_SHIM] = sstep(p, 0.32f, 0.50f) * (1.0f - sstep(p, 0.68f, 0.82f));
+        tg[SP_BELLS] = sstep(p, 0.30f, 0.45f) * (1.0f - sstep(p, 0.70f, 0.82f));
+        tg[SP_WIND] = 0.4f + 0.6f * tg[SP_OPEN];
+        sp_lead = p > 0.34f && p < 0.74f;
+    }
+    for (i = 0; i < SP_N; i++)
+        sp[i] += (tg[i] - sp[i]) * k;
+}
+
+EN_RAM static void tone_run(uint32_t n, float *phase, float inc, float a0, float a1, float h2, float gl, float gr, float rs)
+{
+    uint32_t j;
+    float p = *phase, a = a0;
+    const float da = (a1 - a0) / (float)n;
+    for (j = 0; j < n; j++) {
+        float x = (sine(p) + h2 * sine(p * 2.0f)) * a;
+        p += inc;
+        if (p >= 1.0f)
+            p -= 1.0f;
+        a += da;
+        mixl[j] += x * gl;
+        mixr[j] += x * gr;
+        rsend[j] += x * rs;
+    }
+    *phase = p;
+}
+
+EN_RAM static void wind_run(uint32_t n, float a0, float a1, float c)   /* low noise, the highs gone: wind, not hiss */
+{
+    uint32_t j;
+    float a = a0, l1 = wind_s[0], l2 = wind_s[1], r1 = wind_s[2], r2 = wind_s[3];
+    const float da = (a1 - a0) / (float)n;
+    for (j = 0; j < n; j++) {
+        l1 += c * (white() - l1);
+        l2 += c * (l1 - l2);
+        r1 += c * (white() - r1);
+        r2 += c * (r1 - r2);
+        a += da;
+        mixl[j] += l2 * a;
+        mixr[j] += r2 * a;
+        rsend[j] += (l2 + r2) * a * 0.3f;
+    }
+    wind_s[0] = fm_flush(l1);
+    wind_s[1] = fm_flush(l2);
+    wind_s[2] = fm_flush(r1);
+    wind_s[3] = fm_flush(r2);
+}
+
+static float drift_inc(float note, int m, float cents)   /* a note's step, pitched a few cents about by slow motion m */
+{
+    return mtof(note) * (1.0f / EN_SR) * (1.0f + cents * 0.000578f * mod[m % NMOD].v);
+}
+
+static void render_space(uint32_t n)
+{
+    static const float OFF[7] = {0.0f, 7.0f, 12.0f, 14.0f, -12.0f, 31.0f, 38.0f};   /* root, fifth, octave, ninth, below, shimmer */
+    static const float H2[7] = {0.3f, 0.25f, 0.15f, 0.1f, 0.5f, 0.0f, 0.0f};
+    static const float GL[7] = {0.6f, 0.7f, 0.35f, 0.6f, 0.65f, 0.05f, 0.05f}, GR[7] = {0.6f, 0.35f, 0.7f, 0.4f, 0.65f, 0.05f, 0.05f};
+    static const float RS[7] = {0.45f, 0.5f, 0.6f, 0.6f, 0.15f, 0.9f, 0.9f};
+    const float dt = (float)n * (1.0f / EN_SR), g = SPACE_LEVEL * cel_vol;
+    const int on = space_on() && en_playing && nsteps != 0;
+    float w[7];
+    int s, l;
+    if (on) {
+        const int pc = en_chord_root % 12;
+        if (pc != sdr_pc) {                     /* a new chord: the other drone takes it, and swells in */
+            if (sdr[sdr_cur].lvl > 0.0f)
+                sdr_cur ^= 1;
+            sdr[sdr_cur].note = (float)(45 + ((pc - 45) % 12 + 12) % 12);   /* A2..G#3: D3, and Bb2 */
+            sdr_pc = pc;
+        }
+    } else {
+        sdr_pc = -1;
+    }
+    w[0] = sp[SP_ROOT];
+    w[1] = sp[SP_FIFTH] * 0.7f;
+    w[2] = sp[SP_UP] * 0.5f;
+    w[3] = sp[SP_UP] * 0.35f;
+    w[4] = sp[SP_LOW] * 1.4f;                   /* the deep one is heard less */
+    w[5] = sp[SP_SHIM] * 0.3f * (0.6f + 0.4f * mod[6].v);
+    w[6] = sp[SP_SHIM] * 0.22f * (0.6f + 0.4f * mod[7].v);
+    for (s = 0; s < 2; s++) {                   /* each drone in and out over five seconds */
+        const float a0 = sdr[s].lvl;
+        float a1 = a0 + (on && s == sdr_cur ? dt : -dt) * (1.0f / 5.0f), e0, e1;
+        a1 = fm_clampf(a1, 0.0f, 1.0f);
+        sdr[s].lvl = a1;
+        if (a0 <= 0.0f && a1 <= 0.0f)
+            continue;
+        e0 = a0 * (2.0f - a0) * g;              /* nearly even in power as the two cross */
+        e1 = a1 * (2.0f - a1) * g;
+        for (l = 0; l < 7; l++)
+            if (w[l] > 1e-4f)
+                EN_CALL(tone_run)(n, &sdr[s].ph[l], drift_inc(sdr[s].note + OFF[l], l + 2 * s, 4.0f), e0 * w[l], e1 * w[l], H2[l], GL[l], GR[l], RS[l]);
+    }
+    if (sp[SP_GLASS] > 1e-4f) {                 /* the glass F: held through both chords, mostly in the room */
+        const float f = (float)(62 - ((62 - par[P_ROOT]) % 12 + 12) % 12 + 15), a = sp[SP_GLASS] * g * 0.32f * (0.75f + 0.25f * mod[8].v);
+        EN_CALL(tone_run)(n, &glass_ph[0], drift_inc(f, 5, 2.0f), a, a, 0.12f, 0.3f, 0.36f, 0.9f);
+        EN_CALL(tone_run)(n, &glass_ph[1], drift_inc(f + 19.02f, 3, 2.0f), a * 0.08f, a * 0.08f, 0.0f, 0.25f, 0.2f, 0.9f);
+    }
+    {   /* wind: gusts come and go, the filter opening a little with each */
+        const float a0 = wind_g;
+        wind_wait -= dt;
+        if (wind_wait <= 0.0f) {
+            wind_gt = 0.25f + 0.75f * frand();
+            wind_wait = 3.0f + 6.0f * frand();
+        }
+        wind_g += ((on ? wind_gt * sp[SP_WIND] : 0.0f) - wind_g) * fm_minf(dt * 0.4f, 1.0f);
+        wind_c = (180.0f + 420.0f * wind_g) * (2.0f * FM_PI / EN_SR);
+        if (wind_g > 1e-4f || a0 > 1e-4f)
+            EN_CALL(wind_run)(n, a0 * pulse_vol * 7.0f, wind_g * pulse_vol * 7.0f, wind_c);
+    }
+}
+
 EN_RAM static void bell_run(bell_t *v, uint32_t j, uint32_t n, float g)
 {
     float cph = v->cph, mph = v->mph, amp = v->amp, idx = v->idx, att = v->att, tine = v->tine, dph = v->dph;
@@ -3333,7 +3514,7 @@ EN_RAM static void bell_run(bell_t *v, uint32_t j, uint32_t n, float g)
 static void render_bells(uint32_t n)
 {
     int i;
-    const float g = bell_vol * 0.44f;
+    const float g = bell_vol * 0.44f * (space_on() ? sp[SP_BELLS] : 1.0f);
     for (i = 0; i < NBELL; i++) {
         bell_t *v = &bell[i];
         uint32_t j = 0;
@@ -4356,6 +4537,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     render_pad(n);
     render_bass(n);
     render_drone(n);
+    render_space(n);
     render_bells(n);
     render_lead(n);
     render_boom(n);
@@ -4421,6 +4603,7 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
             change_pending = 1;
     }
     en_drift = drift_total > 0.0f ? 1.0f - fm_clampf(drift_left / drift_total, 0.0f, 1.0f) : 0.0f;
+    space_step(n);
     for (i = 0; i < EN_NLOOP; i++)
         en_loop_glow[i] *= 0.985f;
     for (i = 0; i < EN_NDRUM; i++)

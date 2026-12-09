@@ -81,6 +81,7 @@ static int project_valid(void)                  /* an older format: the recipes 
 /* up to format 13 there were eight scenes; Pyramid, the third, has gone since */
 #define OLD_NPIECES 8
 #define GRAIN_PIECE 7                    /* new in format 15: from its recipe */
+#define SPACE_PIECE 8                    /* new in format 16: from its recipe */
 #define OLD_PYRAMID 2
 static int old_of(int i) { return i < OLD_PYRAMID ? i : i + 1; }        /* where scene i was kept */
 static int new_of(int o)                         /* the scene at the old place o; Pyramid, or none: Los Angeles */
@@ -115,7 +116,7 @@ static void from_v3(const project_v3_t *o)
     for (i = 0; i < NPIECES; i++) {
         const slot_v3_t *s = &o->slot[old_of(i)];
         recipe(i, &r);
-        if (i == GRAIN_PIECE) {
+        if (i >= GRAIN_PIECE) {
             proj.slot[i] = r;
             continue;
         }
@@ -178,7 +179,7 @@ static void from_v10(const project_v10_t *o)
     proj.keysfree = o->keysfree;
     proj.piece = (uint8_t)new_of(o->piece);
     for (i = 0; i < NPIECES; i++) {
-        if (i == GRAIN_PIECE) {
+        if (i >= GRAIN_PIECE) {
             recipe(i, &proj.slot[i]);
             continue;
         }
@@ -217,7 +218,7 @@ static void from_v13(const project_v13_t *o)
     proj.quiet_next = o->quiet_next;
     proj.piece = (uint8_t)new_of(o->piece);
     for (i = 0; i < NPIECES; i++) {
-        if (i == GRAIN_PIECE)
+        if (i >= GRAIN_PIECE)
             recipe(i, &proj.slot[i]);
         else
             proj.slot[i] = o->slot[old_of(i)];
@@ -257,6 +258,34 @@ static void from_v14(const project_v14_t *o)
     for (i = 0; i < GRAIN_PIECE; i++)
         proj.slot[i] = o->slot[i];
     recipe(GRAIN_PIECE, &proj.slot[GRAIN_PIECE]);
+    recipe(SPACE_PIECE, &proj.slot[SPACE_PIECE]);
+}
+
+/* format 15: today's layout but for the ninth scene, Deep Space, which starts from its recipe */
+typedef struct {
+    uint32_t magic, format;
+    int16_t par[P_NPARAMS];
+    uint16_t pool;
+    uint8_t leds, piece, keysfree, quiet_next;
+    slot_t slot[SPACE_PIECE];
+    uint8_t rsv[16];
+} project_v15_t;
+
+static void from_v15(const project_v15_t *o)
+{
+    int i, p;
+    proj.magic = PROJ_MAGIC;
+    proj.format = PROJ_FORMAT;
+    for (p = 0; p < P_NPARAMS; p++)
+        proj.par[p] = o->par[p];
+    proj.pool = o->pool;
+    proj.leds = o->leds;
+    proj.piece = o->piece;
+    proj.keysfree = o->keysfree;
+    proj.quiet_next = o->quiet_next;
+    for (i = 0; i < SPACE_PIECE; i++)
+        proj.slot[i] = o->slot[i];
+    recipe(SPACE_PIECE, &proj.slot[SPACE_PIECE]);
 }
 
 int project_load(void)
@@ -267,6 +296,7 @@ int project_load(void)
         project_v10_t v10;
         project_v13_t v13;
         project_v14_t v14;
+        project_v15_t v15;
     } buf;
     int n;
     memset(&buf, 0, sizeof buf);
@@ -279,6 +309,8 @@ int project_load(void)
         from_v13(&buf.v13);
     else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 14u)
         from_v14(&buf.v14);
+    else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 15u)
+        from_v15(&buf.v15);
     else
         proj = buf.now;
     if (n >= 8 && project_valid())

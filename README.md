@@ -12,16 +12,17 @@ same. Shape the dream with the knobs, or play your way into it.
 fm1-vang1 is a fork of **[AMB-1](https://github.com/charlesvestal/fm1-amb) by Charles Vestal**, a
 generative ambient machine for the M-VAVE FM-1. The instrument, its structure and the platform it
 runs on are his work and that of the projects it builds on (see [Credits](#credits)). fm1-vang1 changes
-the sound and the scenes into a homage to the film-score mood of Vangelis. It plays eight
+the sound and the scenes into a homage to the film-score mood of Vangelis. It plays nine
 scenes, and the keys let you add a lead voice of your own.
 
 ## What differs from AMB-1
 
-- Eight new scenes: Los Angeles, Off-World, Neon, Implants, Replicant, Tears, Orion and Grain.
-- Tears follows a fixed chord form (intro, theme, climax, outro); Los Angeles and Grain have written chords too; the other scenes are generative.
+- Nine new scenes: Los Angeles, Off-World, Neon, Implants, Replicant, Tears, Orion, Grain and Deep Space.
+- Tears follows a fixed chord form (intro, theme, climax, outro); Los Angeles, Grain and Deep Space have written chords too; the other scenes are generative.
 - The celesta has its own level (Lead 2 page; in the browser under Lead and keys). Seven pad instruments: Brass, Pad, Strings, Choir, Velvet (two layered FM pairs; the default on Tears), Hollow (square waves under a slow resonant sweep; the default on Neon) and Iron (a cold FM brass that swells on every chord; the default on Los Angeles).
 - Los Angeles follows a written form (Style: Monument) over an unmoving D: Dm, Bb/D, Gm/D, Dm, Dm7, Bb/D and Gm/D, with a low rumble under it.
 - Grain (Style: Grain) is for playing other instruments over, such as a looper or a sampler: eight written chords of three bars each (Dm7, Am7, Fmaj7, Am9, Dsus2, Em7, Gsus2, Cmaj7) from the notes D E F G A B C only, with the bass moving between D and A and a soft pad (Bright works as a low-pass filter there) and a drone on the root and fifth of each chord in place of the celesta. It follows a MIDI clock, and the chords change on the bar.
+- Deep Space (Style: Space): only Dm(add9) and Bbm(add9), sixteen bars each in wide open voicings, with a glass voice holding F through both. Over a round of about seven minutes the music grows in the drone (root, fifth, octave, ninth and a shimmer in the reverb), a filter that opens and closes slowly, a reverb of about 25 seconds, low wind and a lone melody on F, E and A, then strips down to a deep drone on D.
 - Electric-piano, glass and celesta voices, a synth, reed-like or ribbon (FM) lead, and chord changes that cross over slowly.
 - Just before a chord change, the keys that are new in the coming chord blink (Lead 2, Preview).
 - Ambience layers: rain, city, a passing train and machine-room sounds.
