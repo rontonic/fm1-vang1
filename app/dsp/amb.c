@@ -68,7 +68,7 @@ static const struct {
     {"Replicant",   {60, 45, 52, 30, 20, 30, 35, 0, 70, 4, 75, 97, 12, 85, 12, 85, 0, 1, 50, 4, 2, -1, 3, -1, 0, 15, 0, 0, 0, 0, 0, 0, 50}},
     {"Tears",       {55, 72, 40, 25, 22, 15, 0, 0, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 4, 0, 25, 0, 0, 40, 0, 2, 3, 1, 50}},
     {"Orion",       {55, 55, 60, 45, 35, 60, 15, 0, 45, 3, 70, 88, 38, 60, 30, 95, 0, 1, 52, 1, 2, 0, 0, -1, 0, 55, 10, 35, 25, 0, 0, 0, 50}},
-    {"Grain",       {65, 25, 55, 0, 20, 0, 0, 0, 25, 3, 60, 80, 30, 50, 30, 30, 0, 1, 72, 2, 1, 0, 2, -1, 0, 0, 0, 0, 0, 2, 3, 3, 50}},
+    {"Grain",       {65, 25, 65, 0, 20, 0, 0, 0, 25, 3, 60, 80, 30, 50, 30, 30, 0, 1, 72, 2, 1, 0, 2, -1, 0, 0, 0, 0, 0, 2, 3, 3, 22}},
 };
 
 const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }
@@ -1276,6 +1276,14 @@ static void pad_retarget(void)                  /* the chord's tones to the four
 static void bass_to(int pc)
 {
     int n = 36 + pc % 12 + 12 * par[P_BASSOCT];     /* C2..B2, an octave down or up */
+    if (grain_on()) {                           /* A at the bottom (A1 with BassOct -1, 55 Hz), D above it: never a D lower
+                                                 * than a speaker or a pair of ears can follow, and only a fourth between them */
+        int lo = 45 + 12 * par[P_BASSOCT];
+        while (n < lo)
+            n += 12;
+        while (n >= lo + 12)
+            n -= 12;
+    }
     bass.target = (float)n;
     if (en_playing && bass.midi_note != n) {
         midi(0x82, bass.midi_note, 0);
@@ -3112,13 +3120,13 @@ static void render_pad(uint32_t n)
 }
 
 #define RUMBLE 6.0f
-EN_RAM static void bass_run(uint32_t n, float g, float tgt, float rate, float inc, float rg)
+EN_RAM static void bass_run(uint32_t n, float g, float tgt, float rate, float inc, float rg, float sub, float h2)
 {
     uint32_t j;
     float ph = bass.ph, amp = bass.amp, a = rum[0], b = rum[1], c = rum[2];
     const int low = rg > 1e-6f;
     for (j = 0; j < n; j++) {
-        float x = sine(ph) * 0.75f + sine(ph * 0.5f + 0.25f) * 0.45f + sine(ph * 2.0f) * 0.12f;
+        float x = sine(ph) * 0.75f + sine(ph * 0.5f + 0.25f) * sub + sine(ph * 2.0f) * h2;
         ph += inc;
         if (ph >= 2.0f)                          /* two turns: the sub-octave's period */
             ph -= 2.0f;
@@ -3144,20 +3152,27 @@ EN_RAM static void bass_run(uint32_t n, float g, float tgt, float rate, float in
     bass.amp = amp;
 }
 
+static float bass_gr;                           /* 0..1, Grain's bass: no sub-octave (nobody hears it) and more of the octave above */
 static void render_bass(uint32_t n)
 {
-    const float g = bass_vol * 0.42f, tgt = en_playing && !bass.rest ? 1.0f : 0.0f,
-                rate = tgt > 0.0f ? 1.0f / (2.5f * EN_SR) : 1.0f / (4.0f * EN_SR);
-    float inc;
+    const float tgt = en_playing && !bass.rest ? 1.0f : 0.0f,
+                rate = tgt > 0.0f ? 1.0f / ((2.5f - 2.1f * bass_gr) * EN_SR) : 1.0f / (4.0f * EN_SR);   /* (Grain: in over 0.4 s) */
+    float inc, g;
     if (bass.amp < 1e-5f && !en_playing) {
         bass.amp = 0.0f;
         en_bass_level = 0.0f;
         return;
     }
-    bass.note += (bass.target - bass.note) * fm_minf((float)n * glide_k, 1.0f);   /* Glide */
+    bass_gr += ((grain_on() ? 1.0f : 0.0f) - bass_gr) * fm_minf((float)n * (1.0f / (1.0f * EN_SR)), 1.0f);
+    bass.note += (bass.target - bass.note) * fm_minf((float)n * glide_k * (1.0f + 5.0f * bass_gr), 1.0f);   /* Glide (in Grain: no audible slide) */
     inc = mtof(bass.note) * (1.0f / EN_SR);
+    g = bass_vol * 0.42f;
+    if (bass_gr > 0.0f) {                       /* Grain: the low A as loud as the D above it (the ear hears a deep note less): half as much again */
+        float d = ((float)(45 + 12 * par[P_BASSOCT] + 5) - bass.note) * 0.2f;
+        g *= 1.0f + bass_gr * 0.5f * fm_clampf(d, 0.0f, 1.0f);
+    }
     rum_amt += ((monument_on() ? 1.0f : 0.0f) - rum_amt) * fm_minf((float)n * (1.0f / (2.0f * EN_SR)), 1.0f);
-    EN_CALL(bass_run)(n, g, tgt, rate, inc, g * rum_amt * RUMBLE * (0.75f + 0.25f * mod[0].v));
+    EN_CALL(bass_run)(n, g, tgt, rate, inc, g * rum_amt * RUMBLE * (0.75f + 0.25f * mod[0].v), 0.45f - 0.3f * bass_gr, 0.12f + 0.33f * bass_gr);
     en_bass_level = bass.amp;
 }
 
