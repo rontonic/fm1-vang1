@@ -33,7 +33,7 @@ expect par0 21
 expect par22 5
 
 # format 13 (eight scenes): the others keep their settings in their new places; Pyramid, playing, gives way
-# to Los Angeles
+# to Los Angeles (and Replicant has gone too)
 storev13 44
 reboot
 wait 300
@@ -43,37 +43,54 @@ turn PRESET 4
 wait 100
 expect piece 4
 expect par0 44
-expect par18 50
+expect par18 52
 
-# format 14 (seven scenes): all kept as they were; Grain, the eighth, comes from its recipe
+# format 14 (seven scenes): all kept but Replicant; Grain and End Titles come from their recipes
 storev14 66
 reboot
 wait 300
 expect piece 4
 expect par0 66
-turn PRESET 3
+turn PRESET 2
 wait 100
-expect piece 7
+expect piece 6
 expect par0 65
 expect par18 72
 expect par20 1
 expect par31 3
 turn PRESET 1
 wait 100
-expect piece 8
+expect piece 7
 expect par0 60
 expect par18 64
 expect par20 5
 expect par31 4
 
-# format 15 (eight scenes): all kept as they were; Deep Space, the ninth, comes from its recipe
+# format 15 (eight scenes): End Titles from its recipe
 storev15 77
 reboot
 wait 300
 expect piece 0
 expect par0 77
-turn PRESET 8
+turn PRESET 7
 wait 100
-expect piece 8
+expect piece 7
 expect par0 60
+expect par31 4
+
+# format 16 (nine scenes) with Replicant playing: Los Angeles instead; the rest kept, End Titles too
+storev16 88 4
+reboot
+wait 300
+expect piece 0
+expect par0 88
+turn PRESET 2
+wait 100
+expect piece 2
+expect par18 96
+expect par0 88
+turn PRESET 5
+wait 100
+expect piece 7
+expect par0 88
 expect par31 4

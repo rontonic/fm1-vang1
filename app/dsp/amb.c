@@ -53,7 +53,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
 };
 const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PARAMS[i] : &PARAMS[0]; }
 
-/* the pieces: nine recipes for the whole garden (the FM-1's PRESETS, the web app's cards). Tune and
+/* the pieces: eight recipes for the whole garden (the FM-1's PRESETS, the web app's cards). Tune and
  * MIDI out are taken from here by neither: they belong to the player, not the piece */
 /*                     Pad Bel Bas Pul  Den Evo Dri Hit  Ech ET Rev Siz  Bri Swe Ton Mot  Tun MI Tem Rt Md Oc  PT  BO Gli Fif  Swi Hat Mac Voi Key Sty
  * (PT: the pad's colour, 0 Brass, 1 Pad; BO: the bass's octave) */
@@ -63,13 +63,12 @@ static const struct {
 } PIECES[EN_NPIECES] = {
     {"Los Angeles", {60, 65, 55, 35, 40, 35, 12, 0, 45, 3, 65, 82, 40, 50, 35, 50, 0, 1, 72, 2, 5, 0, 6, 0, 0, 0, 20, 35, 25, 1, 1, 2, 50}},
     {"Off-World",   {40, 80, 15, 35, 30, 25, 30, 0, 65, 4, 80, 92, 22, 70, 8, 35, 0, 1, 60, 0, 5, -1, 1, 0, 0, 0, 15, 0, 0, 0, 0, 0, 50}},
-    {"Neon",        {52, 55, 55, 35, 35, 40, 30, 0, 30, 0, 60, 75, 68, 30, 30, 55, 0, 1, 96, 9, 1, 0, 5, 0, 0, 45, 20, 40, 0, 0, 2, 0, 50}},
+    {"Replicant",   {52, 55, 55, 35, 35, 40, 30, 0, 30, 0, 60, 75, 68, 30, 30, 55, 0, 1, 96, 9, 1, 0, 5, 0, 0, 45, 20, 40, 0, 0, 2, 0, 50}},
     {"Implants",    {45, 30, 55, 35, 20, 5, 8, 0, 40, 3, 70, 85, 35, 65, 30, 70, 0, 1, 64, 7, 5, 0, 3, 0, 0, 45, 75, 30, 55, 0, 0, 0, 50}},
-    {"Replicant",   {60, 45, 52, 30, 20, 30, 35, 0, 70, 4, 75, 97, 12, 85, 12, 85, 0, 1, 50, 4, 2, -1, 3, -1, 0, 15, 0, 0, 0, 0, 0, 0, 50}},
     {"Tears",       {55, 72, 40, 25, 22, 15, 0, 0, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 4, 0, 25, 0, 0, 40, 0, 2, 3, 1, 50}},
     {"Orion",       {55, 55, 60, 45, 35, 60, 15, 0, 45, 3, 70, 88, 38, 60, 30, 95, 0, 1, 52, 1, 2, 0, 0, -1, 0, 55, 10, 35, 25, 0, 0, 0, 50}},
     {"Grain",       {65, 25, 40, 0, 20, 0, 0, 0, 25, 3, 60, 80, 30, 50, 30, 30, 0, 1, 72, 2, 1, 0, 2, -1, 0, 0, 0, 0, 0, 2, 3, 3, 70}},
-    {"Deep Space",  {60, 40, 45, 25, 25, 0, 0, 0, 20, 4, 80, 95, 30, 90, 30, 40, 0, 1, 64, 2, 5, 0, 4, -1, 0, 0, 0, 0, 0, 2, 3, 4, 70}},
+    {"End Titles",  {60, 40, 45, 25, 25, 0, 0, 0, 20, 4, 80, 95, 30, 90, 30, 40, 0, 1, 64, 2, 5, 0, 4, -1, 0, 0, 0, 0, 0, 2, 3, 4, 70}},
 };
 
 const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }
@@ -120,7 +119,7 @@ void en_param_text(int i, int v, char *b)
     else if (i == P_KEYS)
         s = v == 3 ? "Celesta" : v == 2 ? "Glass" : v ? "Soft" : "Crisp";
     else if (i == P_STYLE)
-        s = v == 4 ? "Space" : v == 3 ? "Grain" : v == 2 ? "Monument" : v ? "Hymn" : "Free";
+        s = v == 4 ? "Titles" : v == 3 ? "Grain" : v == 2 ? "Monument" : v ? "Hymn" : "Free";
     else if (i == P_MODE)
         s = EN_MODE_NAME[(unsigned)v < EN_NMODES ? v : 0];
     else if (i == P_ROOT)
@@ -449,7 +448,7 @@ static const float PAD_PAN[EN_NPAD] = {-0.55f, -0.18f, 0.18f, 0.55f};
 static const float BREATH[EN_NPAD] = {1.0f, 1.21f, 1.43f, 1.67f};    /* unequal cycles, as 2/1's 12..20 s loops */
 static const float START_T[EN_NPAD] = {0.0f, 0.9f, 0.82f, 0.95f};    /* the first breaths overlap */
 #define PAD_DT (32.0f / EN_SR)                  /* seconds between a voice's control updates */
-/* Deep Space's arc: its layers' levels, 0..1 (below, at render_space) */
+/* End Titles' arc: its layers' levels, 0..1 (below, at render_space) */
 enum { SP_OPEN, SP_PAD, SP_BASS, SP_GLASS, SP_ROOT, SP_FIFTH, SP_UP, SP_LOW, SP_SHIM, SP_BELLS, SP_WIND, SP_N };
 static float sp[SP_N] = {0.0f, 1.0f, 1.0f}, sp_p;
 static int sp_lead;                             /* the lone melody may come in */
@@ -1028,7 +1027,7 @@ static const struct {
     {2, "m7", 7, E_ | G_ | B_ | D_, {-3, 2, 5, 12}, D_ | E_ | G_ | A_ | B_, 0, 3},
     {5, "sus2", 0, G_ | A_ | D_, {-7, 0, 7, 12}, D_ | E_ | G_ | A_ | B_ | C_, 0, 3},
     {10, "maj7", 7, C_ | E_ | G_ | B_, {-7, -2, 2, 9}, D_ | E_ | G_ | A_ | B_ | C_, 0, 3},
-    /* deep space (Style: Space), from H_SPACE: two chords only, Dm(add9) and Bbmaj7, sixteen bars each, the tones
+    /* end titles (Style: Titles), from H_SPACE: two chords only, Dm(add9) and Bbmaj7, sixteen bars each, the tones
      * spread wide: the root low, the third and fifth an octave and more above it, on top Dm's ninth (E over F: cold
      * and clear) and Bbmaj7's third. The two share D, F and A: F4 and A4 stay where they are, and only the root
      * (D3 to Bb2) and the top (E5 to D5) move. F is held through by a glass voice as well. Seven chords make the arc
@@ -1058,7 +1057,7 @@ static const struct {
 #define H_OUTRO 13
 #define H_TEARS 16                              /* the first form's chords; the monument's follow */
 #define H_GRAIN 23                              /* and the grain's after those */
-#define H_SPACE 31                              /* and deep space's after the grain's */
+#define H_SPACE 31                              /* and End Titles' after the grain's */
 static int hstate;
 static char fixed_name[2][16];                  /* the chord's written name, for the screen */
 static volatile uint8_t fixed_i;
@@ -1075,7 +1074,7 @@ static int grain_on(void)                       /* Grain: D Dorian, whatever the
 {
     return par[P_STYLE] == 3 && nsteps == 7 && par[P_MODE] == MODE_DORIAN;
 }
-static int space_on(void)                       /* Deep Space: D minor, whatever the root; its chords are written for D */
+static int space_on(void)                       /* End Titles (Style: Titles): D minor, whatever the root; its chords are written for D */
 {
     return par[P_STYLE] == 4 && nsteps == 7 && (par[P_MODE] == MODE_DORIAN || par[P_MODE] == MODE_AEOLIAN);
 }
@@ -2041,7 +2040,7 @@ static void celesta_step(uint32_t k)
 {
     float dens = (float)par[P_DENSITY] * 0.01f, u;
     int try_, n = 0;
-    if (par[P_KEYS] != KEYS_CELESTA || !en_playing || !nsteps || !par[P_CELVOL] || !par[P_DENSITY] || bed_on())   /* (Grain and Deep Space have the drone instead) */
+    if (par[P_KEYS] != KEYS_CELESTA || !en_playing || !nsteps || !par[P_CELVOL] || !par[P_DENSITY] || bed_on())   /* (Grain and End Titles have the drone instead) */
         return;
     cel_wait -= (float)k * (1.0f / EN_SR);
     if (cel_wait > 0.0f)
@@ -2094,7 +2093,7 @@ static void lead_step(uint32_t n)               /* once a chunk: the phrases */
     lead.timer -= (float)n * (1.0f / EN_SR);
     if (lead.timer > 0.0f)
         return;
-    if (space_on() && !lead.gate && !sp_lead) { /* Deep Space: the lone melody only in the middle of the arc */
+    if (space_on() && !lead.gate && !sp_lead) { /* End Titles: the lone melody only in the middle of the arc */
         lead.timer = 2.0f;
         return;
     }
@@ -3155,7 +3154,7 @@ static void render_pad(uint32_t n)
         if (grain_on()) {
             float x = (300.0f * (2.0f * FM_PI / EN_SR)) * fm_exp2f(0.037f * bright);
             t = fm_minf(x / (1.0f + x), 0.42f);
-        } else if (space_on()) {                /* Deep Space: shut under the ice (240 Hz), opening over minutes to about 3 kHz */
+        } else if (space_on()) {                /* End Titles: shut under the ice (240 Hz), opening over minutes to about 3 kHz */
             float x = (240.0f * (2.0f * FM_PI / EN_SR)) * fm_exp2f(3.6f * sp[SP_OPEN] + 0.025f * (bright - 30.0f));
             t = fm_minf(x / (1.0f + x), 0.42f);
         }
@@ -3212,7 +3211,7 @@ static void render_bass(uint32_t n)
     }
     bass_gr += ((bed_on() ? 1.0f : 0.0f) - bass_gr) * fm_minf((float)n * (1.0f / (1.0f * EN_SR)), 1.0f);
     if (bass_gr > 0.5f) {                       /* Grain: ease out, change the note, swell back in, in step with the pads' attack */
-        const float dt = (float)n * (1.0f / EN_SR), rel = space_on() ? 2.5f : 0.6f, att = space_on() ? 4.0f : 1.4f;   /* (Deep Space: slowly) */
+        const float dt = (float)n * (1.0f / EN_SR), rel = space_on() ? 2.5f : 0.6f, att = space_on() ? 4.0f : 1.4f;   /* (End Titles: slowly) */
         if (bass_ph == 0 && fm_fabsf(bass.target - bass_tg) > 0.5f)
             bass_ph = 1;
         if (bass_ph == 1) {
@@ -3321,7 +3320,7 @@ static void render_drone(uint32_t n)
     }
 }
 
-/* Deep Space: the music is in the drone, the filter and the room, not in the chords. Where the arc stands (the seven
+/* End Titles: the music is in the drone, the filter and the room, not in the chords. Where the arc stands (the seven
  * chords of its form, about seven minutes at 64) sets how far the pad's filter opens and which layers sound: at first
  * only the deep bass, one dark pad and the drone's root; then the fifth, the glass F, the drone an octave up with the
  * ninth, a shimmer of high partials heard only in the reverb, the bells and a lone melody; then back down, until the

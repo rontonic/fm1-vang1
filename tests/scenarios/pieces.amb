@@ -14,14 +14,14 @@ expect par19 0
 expect pool 0x5AD
 wait 8000
 shot departures.png
-# and Neon
+# and Replicant (Neon, as it was called)
 turn PRESET 1
 expect piece 2
 expect par18 96
 wait 20000
 shot voices.png
 expect pad_level >10
-# the pad's colour (the Pad page's fourth knob), kept with the piece (Neon starts Hollow)
+# the pad's colour (the Pad page's fourth knob), kept with the piece (Replicant starts Hollow)
 expect par22 5
 spin K4 -1
 expect par22 4
@@ -55,6 +55,6 @@ expect store_writes 1
 reboot
 wait 300
 expect piece 6
-turn PRESET 3
+turn PRESET 2
 expect piece 0
 expect par1 70

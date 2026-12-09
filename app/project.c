@@ -78,17 +78,24 @@ static int project_valid(void)                  /* an older format: the recipes 
 
 /* format 3 (0.9 before the layer pages): 23 settings a piece. Carried over: each piece's own, the
  * new ones from its recipe */
-/* up to format 13 there were eight scenes; Pyramid, the third, has gone since */
+/* up to format 13 there were eight scenes: Los Angeles, Off-World, Pyramid, Neon, Implants, Replicant, Tears, Orion.
+ * Pyramid has gone since, and Replicant (format 17), and Neon is called Replicant now */
 #define OLD_NPIECES 8
-#define GRAIN_PIECE 7                    /* new in format 15: from its recipe */
-#define SPACE_PIECE 8                    /* new in format 16: from its recipe */
+#define GRAIN_PIECE 6                    /* new in format 15: from its recipe */
+#define SPACE_PIECE 7                    /* End Titles, new in format 16: from its recipe */
 #define OLD_PYRAMID 2
-static int old_of(int i) { return i < OLD_PYRAMID ? i : i + 1; }        /* where scene i was kept */
-static int new_of(int o)                         /* the scene at the old place o; Pyramid, or none: Los Angeles */
+#define OLD_REPLICANT 5
+static int old_of(int i)                         /* where scene i was kept (Grain and End Titles: nowhere; 0) */
 {
-    return o >= OLD_NPIECES || o == OLD_PYRAMID ? 0 : o < OLD_PYRAMID ? o : o - 1;
+    static const int8_t OF[NPIECES] = {0, 1, 3, 4, 6, 7, 0, 0};
+    return OF[(unsigned)i < NPIECES ? i : 0];
 }
-static int gone(int o) { return o == OLD_PYRAMID; }
+static int new_of(int o)                         /* the scene at the old place o; a gone one, or none: Los Angeles */
+{
+    static const int8_t TO[OLD_NPIECES] = {0, 1, 0, 2, 3, 0, 4, 5};
+    return (unsigned)o < OLD_NPIECES ? TO[o] : 0;
+}
+static int gone(int o) { return o == OLD_PYRAMID || o == OLD_REPLICANT; }
 
 #define V3_NPARAMS (P_PADTONE + 1)
 typedef struct {
@@ -233,17 +240,22 @@ static void from_v13(const project_v13_t *o)
     }
 }
 
-/* format 14: today's layout but for the eighth scene, Grain, which starts from its recipe */
+/* formats 14..16: Los Angeles, Off-World, Neon, Implants, Replicant, Tears, Orion, then Grain (15) and Deep Space
+ * (16). Replicant is gone (format 17); what was not kept comes from its recipe */
+#define L9_REPLICANT 4
 typedef struct {
     uint32_t magic, format;
     int16_t par[P_NPARAMS];
     uint16_t pool;
     uint8_t leds, piece, keysfree, quiet_next;
-    slot_t slot[GRAIN_PIECE];
+    slot_t slot[9];
     uint8_t rsv[16];
-} project_v14_t;
+} project_v16_t;
+typedef project_v16_t project_l9_t;
+static int l9_of(int i) { return i < L9_REPLICANT ? i : i + 1; }   /* where scene i was kept */
+static int l9_new(int o) { return o < L9_REPLICANT ? o : o == L9_REPLICANT ? 0 : o - 1; }
 
-static void from_v14(const project_v14_t *o)
+static void from_l9(const project_l9_t *o, int nslots)
 {
     int i, p;
     proj.magic = PROJ_MAGIC;
@@ -252,40 +264,17 @@ static void from_v14(const project_v14_t *o)
         proj.par[p] = o->par[p];
     proj.pool = o->pool;
     proj.leds = o->leds;
-    proj.piece = o->piece;
+    proj.piece = (uint8_t)(o->piece < nslots ? l9_new(o->piece) : 0);
     proj.keysfree = o->keysfree;
     proj.quiet_next = o->quiet_next;
-    for (i = 0; i < GRAIN_PIECE; i++)
-        proj.slot[i] = o->slot[i];
-    recipe(GRAIN_PIECE, &proj.slot[GRAIN_PIECE]);
-    recipe(SPACE_PIECE, &proj.slot[SPACE_PIECE]);
-}
-
-/* format 15: today's layout but for the ninth scene, Deep Space, which starts from its recipe */
-typedef struct {
-    uint32_t magic, format;
-    int16_t par[P_NPARAMS];
-    uint16_t pool;
-    uint8_t leds, piece, keysfree, quiet_next;
-    slot_t slot[SPACE_PIECE];
-    uint8_t rsv[16];
-} project_v15_t;
-
-static void from_v15(const project_v15_t *o)
-{
-    int i, p;
-    proj.magic = PROJ_MAGIC;
-    proj.format = PROJ_FORMAT;
-    for (p = 0; p < P_NPARAMS; p++)
-        proj.par[p] = o->par[p];
-    proj.pool = o->pool;
-    proj.leds = o->leds;
-    proj.piece = o->piece;
-    proj.keysfree = o->keysfree;
-    proj.quiet_next = o->quiet_next;
-    for (i = 0; i < SPACE_PIECE; i++)
-        proj.slot[i] = o->slot[i];
-    recipe(SPACE_PIECE, &proj.slot[SPACE_PIECE]);
+    for (i = 0; i < NPIECES; i++) {
+        if (l9_of(i) < nslots)
+            proj.slot[i] = o->slot[l9_of(i)];
+        else
+            recipe(i, &proj.slot[i]);
+    }
+    if (o->piece == L9_REPLICANT || o->piece >= nslots)   /* Replicant was playing: Los Angeles, as it was kept */
+        take(&proj.slot[0]);
 }
 
 int project_load(void)
@@ -295,8 +284,7 @@ int project_load(void)
         project_v3_t v3;
         project_v10_t v10;
         project_v13_t v13;
-        project_v14_t v14;
-        project_v15_t v15;
+        project_l9_t l9;
     } buf;
     int n;
     memset(&buf, 0, sizeof buf);
@@ -307,10 +295,8 @@ int project_load(void)
         from_v10(&buf.v10);
     else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format >= 11u && buf.now.format <= 13u)
         from_v13(&buf.v13);
-    else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 14u)
-        from_v14(&buf.v14);
-    else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 15u)
-        from_v15(&buf.v15);
+    else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format >= 14u && buf.now.format <= 16u)
+        from_l9(&buf.l9, (int)buf.now.format - 7);
     else
         proj = buf.now;
     if (n >= 8 && project_valid())
