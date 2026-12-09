@@ -1110,12 +1110,13 @@ static void draw_knobs(void)
         knob_range(k, &lo, &hi);
         v = knob_get(k);
         /* the celesta's level, greyed while the keys are something else */
-        int off = k == P_CELVOL && proj.par[P_KEYS] != 3;
+        int grain = k == P_CELVOL && proj.par[P_STYLE] == 3;     /* in Grain the same knob is the drone's level */
+        int off = k == P_CELVOL && !grain && proj.par[P_KEYS] != 3;
         if (off)
             fill = K_OFF;
         /* read at arm's length: the name bold, the value large, a plain bar under it */
         /* (two names are too wide for a cell in this size: shortened here, said in full) */
-        caps(t, k == P_ETIME ? "Time" : k == P_MIDI ? "MIDI" : KNOB_LABEL[ui.view][i], sizeof t);
+        caps(t, k == P_ETIME ? "Time" : k == P_MIDI ? "MIDI" : grain ? "Drone" : KNOB_LABEL[ui.view][i], sizeof t);
         text_c(cx, 11, &FONT_B, t, off ? K_OFF : hot ? K_TEXT : K_DIM);
         knob_text(k, t);
         if (text_w(&FONT_M, t) <= 56)

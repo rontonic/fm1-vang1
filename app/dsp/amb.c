@@ -68,7 +68,7 @@ static const struct {
     {"Replicant",   {60, 45, 52, 30, 20, 30, 35, 0, 70, 4, 75, 97, 12, 85, 12, 85, 0, 1, 50, 4, 2, -1, 3, -1, 0, 15, 0, 0, 0, 0, 0, 0, 50}},
     {"Tears",       {55, 72, 40, 25, 22, 15, 0, 0, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 4, 0, 25, 0, 0, 40, 0, 2, 3, 1, 50}},
     {"Orion",       {55, 55, 60, 45, 35, 60, 15, 0, 45, 3, 70, 88, 38, 60, 30, 95, 0, 1, 52, 1, 2, 0, 0, -1, 0, 55, 10, 35, 25, 0, 0, 0, 50}},
-    {"Grain",       {65, 25, 40, 0, 20, 0, 0, 0, 25, 3, 60, 80, 30, 50, 30, 30, 0, 1, 72, 2, 1, 0, 2, -1, 0, 0, 0, 0, 0, 2, 3, 3, 22}},
+    {"Grain",       {65, 25, 40, 0, 20, 0, 0, 0, 25, 3, 60, 80, 30, 50, 30, 30, 0, 1, 72, 2, 1, 0, 2, -1, 0, 0, 0, 0, 0, 2, 3, 3, 50}},
 };
 
 const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }
@@ -3278,7 +3278,7 @@ static void render_drone(uint32_t n)
     inc0 = mtof(drone.note) * (1.0f / EN_SR);
     inc1 = mtof(drone.note + 7.0f) * (1.0f / EN_SR);
     if (drone.lvl > 0.0f || a0 > 0.0f) {
-        const float g = DRONE_LEVEL * (0.8f + 0.2f * mod[1].v);
+        const float g = DRONE_LEVEL * cel_vol * (0.8f + 0.2f * mod[1].v);   /* the Celesta knob is the Drone knob in Grain: 50 is as loud as v48 */
         EN_CALL(drone_run)(n, a0 * a0 * g, drone.lvl * drone.lvl * g, inc0, inc1, 0.85f + 0.15f * mod[2].v);
     }
 }
