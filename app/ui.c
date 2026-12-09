@@ -1081,6 +1081,7 @@ static void draw_knobs(void)
     for (i = 0; i < 4; i++)
         h = hash(h, (uint32_t)knob_get(VIEW_KNOB[ui.view][i]));
     h = hash(h, (uint32_t)now_touch);
+    h = hash(h, (uint32_t)(proj.par[P_STYLE] | proj.par[P_KEYS] << 4));   /* the Drone name and the Celesta greying depend on these */
     if (h == ui.sig[2])
         return;
     ui.sig[2] = h;
@@ -1250,7 +1251,7 @@ static void sp_value(int k)
 }
 static void sp_knob(int view, int i)           /* "Swell 60": the name the page gives it, then its value */
 {
-    sp_cat(KNOB_LABEL[view][i]);
+    sp_cat(VIEW_KNOB[view][i] == P_CELVOL && proj.par[P_STYLE] == 3 ? "Drone" : KNOB_LABEL[view][i]);
     sp_cat(" ");
     sp_value(VIEW_KNOB[view][i]);
 }
