@@ -532,7 +532,7 @@ int main(void)
                     flip = 0;
                 } else if (lit != en_next_on) {                  /* the blink: how long since it last turned */
                     float left = (float)(16u - ((en_bars - 1u) & 15u)) * 15.0f / (float)par[P_TEMPO];   /* s */
-                    if (flip && en_bars - flip == 1u)
+                    if (flip && en_bars - flip <= 1u)         /* (a sixteenth, or the last two sixteenths' thirty-seconds) */
                         quick++, pace += left > 1.3f;            /* quick only near the end */
                     else if (flip)
                         pace += left < 0.7f;                     /* and never slow at the very end */

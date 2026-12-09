@@ -4397,9 +4397,14 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
             next_known = 1;
         }
         en_next_mask = next_new;
-        {   /* flashes an eighth long, twice as fast in the last second; counted from the end, to finish at rest */
+        {   /* flashes an eighth long, twice as fast in the last second, twice again in the last two sixteenths; counted from the end, to finish at rest */
             uint32_t s = (sixteenth - 1u) & 15u;
-            en_next_on = s >= next_fast ? (uint8_t)((15u - s) & 1u) : (uint8_t)((next_fast - 1u - s) >> 1 & 1u);
+            if (s >= 14u) {                     /* the last two sixteenths: twice as fast again (thirty-seconds), the pulse says which half */
+                uint32_t idx = 2u * s + (((uint32_t)pulse + 5u) % 6u >= 3u ? 1u : 0u);
+                en_next_on = (uint8_t)((31u - idx) & 1u);
+            } else {
+                en_next_on = s >= next_fast ? (uint8_t)((15u - s) & 1u) : (uint8_t)((next_fast - 1u - s) >> 1 & 1u);
+            }
         }
     } else {
         en_next_mask = 0;
