@@ -413,9 +413,9 @@ int main(void)
         en_play(1);
     }
 
-    /* Grain: written chords of whole bars, only the tones D E F G A B C, the bass on A, at any tempo */
+    /* Grain: written chords of whole bars, only the tones D E F G A B C, the bass on D and A, at any tempo */
     {
-        static const char *const FORM[8] = {"Dm7/A", "Am7", "Fmaj7/A", "Am9", "Dsus2/A", "Em7/A", "Gsus2/A", "Cmaj7/A"};
+        static const char *const FORM[8] = {"Dm7", "Am7", "Fmaj7/D", "Am9", "Dsus2", "Em7/A", "Gsus2/D", "Cmaj7/A"};
 #define PC(a) (1u << (a))
 #define CMAJ (PC(0) | PC(2) | PC(4) | PC(5) | PC(7) | PC(9) | PC(11))
         int16_t par[P_NPARAMS];
@@ -453,7 +453,7 @@ int main(void)
             }
             CHECK(!(midi_pcs[0] & ~CMAJ) && !(midi_pcs[1] & ~CMAJ) && !(midi_pcs[3] & ~CMAJ),
                   "grain: tones outside D E F G A B C (pad %x bells %x lead %x)", midi_pcs[0], midi_pcs[1], midi_pcs[3]);
-            CHECK(!(midi_pcs[2] & ~PC(9)), "grain: the bass left A: %x", midi_pcs[2]);
+            CHECK(!(midi_pcs[2] & ~(PC(2) | PC(9))) && (midi_pcs[2] & PC(2)) && (midi_pcs[2] & PC(9)), "grain: the bass is not D and A: %x", midi_pcs[2]);
             heard |= midi_pcs[1] | midi_pcs[3];
             changes = 0;
         }

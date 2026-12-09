@@ -68,7 +68,7 @@ static const struct {
     {"Replicant",   {60, 45, 52, 30, 20, 30, 35, 0, 70, 4, 75, 97, 12, 85, 12, 85, 0, 1, 50, 4, 2, -1, 3, -1, 0, 15, 0, 0, 0, 0, 0, 0, 50}},
     {"Tears",       {55, 72, 40, 25, 22, 15, 0, 0, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 4, 0, 25, 0, 0, 40, 0, 2, 3, 1, 50}},
     {"Orion",       {55, 55, 60, 45, 35, 60, 15, 0, 45, 3, 70, 88, 38, 60, 30, 95, 0, 1, 52, 1, 2, 0, 0, -1, 0, 55, 10, 35, 25, 0, 0, 0, 50}},
-    {"Grain",       {65, 25, 55, 0, 20, 0, 0, 0, 25, 3, 60, 80, 35, 50, 30, 30, 0, 1, 72, 2, 1, 0, 2, 0, 0, 0, 0, 0, 0, 2, 3, 3, 50}},
+    {"Grain",       {65, 25, 55, 0, 20, 0, 0, 0, 25, 3, 60, 80, 30, 50, 30, 30, 0, 1, 72, 2, 1, 0, 2, -1, 0, 0, 0, 0, 0, 2, 3, 3, 50}},
 };
 
 const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }
@@ -1010,16 +1010,16 @@ static const struct {
     {8, "", 0, Bb_ | D_ | F_, {-4, 3, 8, 12}, Bb_ | C_ | D_ | F_ | G_, 50, 105},
     {5, "m", 0, G_ | Bb_ | D_, {-7, -4, 0, 5}, G_ | Bb_ | C_ | D_ | F_, -10, 100},
     /* grain (Style: Grain), from H_GRAIN: written chords to play a looper or a sampler along with, in D minor
-     * and A minor at once. Only D E F G A B C (D Dorian, A minor, C major: no black keys), the bass on A under
-     * every chord, and nothing for the lead or the keys a semitone from a tone of the chord. len: how many
+     * and A minor at once. Only D E F G A B C (D Dorian, A minor, C major: no black keys), the bass going D, A, D, A
+     * ..., one chord after the other, and nothing for the lead or the keys a semitone from a tone of the chord. len: how many
      * bars the chord stays (not percent), on the bar and on a MIDI clock's too */
-    {0, "m7", 7, D_ | F_ | A_ | C_, {-5, 0, 3, 10}, D_ | F_ | G_ | A_ | C_, 0, 2},
+    {0, "m7", 0, D_ | F_ | A_ | C_, {-5, 0, 3, 10}, D_ | F_ | G_ | A_ | C_, 0, 2},
     {7, "m7", 7, A_ | C_ | E_ | G_, {-5, 2, 5, 10}, D_ | E_ | G_ | A_ | C_, 0, 2},
-    {3, "maj7", 7, F_ | A_ | C_ | E_, {-9, -2, 2, 7}, D_ | E_ | F_ | G_ | A_ | C_, 0, 2},
+    {3, "maj7", 0, F_ | A_ | C_ | E_, {-9, -2, 2, 7}, D_ | E_ | F_ | G_ | A_ | C_, 0, 2},
     {7, "m9", 7, A_ | C_ | E_ | G_ | B_, {-5, 2, 5, 9}, D_ | E_ | G_ | A_ | B_ | C_, 0, 2},
-    {0, "sus2", 7, D_ | E_ | A_, {-5, 0, 2, 7}, D_ | E_ | G_ | A_ | B_ | C_, 0, 2},
+    {0, "sus2", 0, D_ | E_ | A_, {-5, 0, 2, 7}, D_ | E_ | G_ | A_ | B_ | C_, 0, 2},
     {2, "m7", 7, E_ | G_ | B_ | D_, {-3, 2, 5, 12}, D_ | E_ | G_ | A_ | B_, 0, 2},
-    {5, "sus2", 7, G_ | A_ | D_, {-7, 0, 7, 12}, D_ | E_ | G_ | A_ | B_ | C_, 0, 2},
+    {5, "sus2", 0, G_ | A_ | D_, {-7, 0, 7, 12}, D_ | E_ | G_ | A_ | B_ | C_, 0, 2},
     {10, "maj7", 7, C_ | E_ | G_ | B_, {-7, -2, 2, 9}, D_ | E_ | G_ | A_ | B_ | C_, 0, 2},
 };
 #undef T
@@ -2779,6 +2779,7 @@ static float mixl[BLK], mixr[BLK], rsend[BLK], esend[BLK];
  * voices' places, the echo's two heads and the plate. */
 static float padl[BLK], padr[BLK];
 static float plp[2];
+static float pad_lp = 0.42f;                    /* the bus's one pole (below); in Grain it follows Bright, down to a soft 300 Hz */
 /* the pad into the echo: hardly at all in the monument, where it would bring the last chord back into the next */
 static float pad_echo = 0.2f;
 
@@ -2787,7 +2788,7 @@ static float pad_echo = 0.2f;
 #define AIR_GAIN 0.007f
 EN_RAM static void pad_bus(uint32_t n)
 {
-    const float c = 0.42f;                      /* one pole, about 3.8 kHz */
+    const float c = pad_lp;                     /* one pole, about 3.8 kHz (in Grain: from Bright, some 0.3 to 3.8 kHz) */
     const float air = vel_air * AIR_GAIN;
     const int vel = air > 1e-7f;
     const float esk = pad_echo;
@@ -3099,6 +3100,14 @@ static void render_pad(uint32_t n)
     en_pad_level = lvl;
     vel_air += (air * g - vel_air) * 0.05f;
     pad_echo = still_on() ? 0.04f : 0.2f;
+    {   /* Grain: the pad's upper harmonics eased off, from Bright (35: 0.7 kHz, 50: 1.1 kHz); slowly, so it never clicks */
+        float t = 0.42f;
+        if (grain_on()) {
+            float x = (300.0f * (2.0f * FM_PI / EN_SR)) * fm_exp2f(0.037f * bright);
+            t = fm_minf(x / (1.0f + x), 0.42f);
+        }
+        pad_lp += (t - pad_lp) * fm_minf((float)n * (1.0f / (0.5f * EN_SR)), 1.0f);
+    }
     EN_CALL(pad_bus)(n);
 }
 
