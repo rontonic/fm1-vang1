@@ -60,7 +60,7 @@ enum {
     P_MACHINE,                                        /* ambience: the machine that visits now and then */
     P_LEADVOICE,                                      /* the lead's voice, kept with the piece: Synth, Sax, Ribbon */
     P_KEYS,                                           /* the keys: Crisp, Soft (lower and rounder), Glass (no strike) */
-    P_STYLE,                                          /* how the piece moves: Free, Hymn (Tears' written form) or Monument (Los Angeles') */
+    P_STYLE,                                          /* how the piece moves: Free, Hymn (Tears' written form), Monument (Los Angeles') or Grain */
     P_CELVOL,                                         /* the celesta's own level, apart from the lead's */
     P_NPARAMS
 };
@@ -135,6 +135,6 @@ const char *en_form_name(int i, int root, char *buf16);        /* chord i of the
 const char *en_chord_name(const int *pcs, int n, char *buf);   /* "Em7", "Dsus4", "C" ... */
 
 /* the pieces: recipes for every parameter (Tune and MIDI out included, but they are the player's) */
-#define EN_NPIECES 7
+#define EN_NPIECES 8
 const char *en_piece_name(int i);
 void en_piece(int i, int16_t *par, uint16_t *pool);

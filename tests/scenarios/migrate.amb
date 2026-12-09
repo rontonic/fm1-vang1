@@ -44,3 +44,17 @@ wait 100
 expect piece 4
 expect par0 44
 expect par18 50
+
+# format 14 (seven scenes): all kept as they were; Grain, the eighth, comes from its recipe
+storev14 66
+reboot
+wait 300
+expect piece 4
+expect par0 66
+turn PRESET 3
+wait 100
+expect piece 7
+expect par0 65
+expect par18 72
+expect par20 1
+expect par31 3

@@ -413,11 +413,69 @@ int main(void)
         en_play(1);
     }
 
+    /* Grain: written chords of whole bars, only the tones D E F G A B C, the bass on A, at any tempo */
+    {
+        static const char *const FORM[8] = {"Dm7/A", "Am7", "Fmaj7/A", "Am9", "Dsus2/A", "Em7/A", "Gsus2/A", "Cmaj7/A"};
+#define PC(a) (1u << (a))
+#define CMAJ (PC(0) | PC(2) | PC(4) | PC(5) | PC(7) | PC(9) | PC(11))
+        int16_t par[P_NPARAMS];
+        uint16_t pool;
+        int p, k = 0, steps, tempo, bad_len = 0, changes = 0;
+        uint32_t last = 0, heard = 0;
+        char was[16];
+        en_init();
+        en_piece(7, par, &pool);
+        for (p = 0; p < P_NPARAMS; p++)
+            en_set(p, par[p]);
+        en_set(P_DENSITY, 100);
+        en_set(P_BELLS, 100);
+        en_pool(pool);
+        en_regrow();
+        en_play(1);
+        run(0.1f);
+        for (tempo = 72; tempo <= 120; tempo += 48) {
+            en_set(P_TEMPO, tempo);
+            midi_pcs[0] = midi_pcs[1] = midi_pcs[2] = midi_pcs[3] = 0;
+            snprintf(was, sizeof was, "%s", en_chord_label());
+            last = 0;
+            for (steps = 0; steps < 40000 && changes < 18; steps++) {
+                run(0.006f);
+                if (strcmp(was, en_chord_label())) {
+                    CHECK(!strcmp(en_chord_label(), FORM[k = (k + 1) % 8]), "grain chord %s, not %s", en_chord_label(), FORM[k]);
+                    if (last && en_bars - last != 32u && en_bars - last != 31u && en_bars - last != 33u) {
+                        bad_len++;
+                        printf("  grain chord %s after %u sixteenths at %d\n", was, (unsigned)(en_bars - last), tempo);
+                    }
+                    last = en_bars;
+                    changes++;
+                    snprintf(was, sizeof was, "%s", en_chord_label());
+                }
+            }
+            CHECK(!(midi_pcs[0] & ~CMAJ) && !(midi_pcs[1] & ~CMAJ) && !(midi_pcs[3] & ~CMAJ),
+                  "grain: tones outside D E F G A B C (pad %x bells %x lead %x)", midi_pcs[0], midi_pcs[1], midi_pcs[3]);
+            CHECK(!(midi_pcs[2] & ~PC(9)), "grain: the bass left A: %x", midi_pcs[2]);
+            heard |= midi_pcs[1] | midi_pcs[3];
+            changes = 0;
+        }
+        CHECK(!bad_len, "grain chords not two bars: %d", bad_len);
+        CHECK(heard, "grain: no bells or lead heard");
+        for (p = 0; p < 4; p++)
+            CHECK(en_pad_amp[p] > 0.05f, "grain: pad voice %d silent", p);
+        en_set(P_MODE, MODE_AEOLIAN);
+        en_next();
+        run(6.0f);
+        CHECK(!*en_chord_label(), "no written chord outside Dorian: %s", en_chord_label());
+#undef PC
+#undef CMAJ
+        en_init();
+        en_play(1);
+    }
+
     /* the preview: just before a change, the tones the coming chord has and this one has not */
     {
-        static const int WHICH[5] = {0, 1, 2, 3, 5};     /* a written form, three generated, the hymn */
+        static const int WHICH[6] = {0, 1, 2, 3, 5, 7};     /* a written form, three generated, the hymn, Grain */
         int w, shown = 0, wrong = 0, early = 0, late = 0, silent = 0, quick = 0, pace = 0;
-        for (w = 0; w < 5; w++) {
+        for (w = 0; w < 6; w++) {
             int16_t par[P_NPARAMS];
             uint16_t pool, mask = 0, was = 0;
             uint32_t from = 0, flip = 0;
@@ -447,7 +505,7 @@ int main(void)
                     if (mask) {
                         shown++;
                         wrong += (mask & ~en_key_mask) != 0;     /* they sound as pressed now */
-                        if (WHICH[w] != 0 && WHICH[w] != 5)      /* generated: exactly the pad's new tones */
+                        if (WHICH[w] != 0 && WHICH[w] != 5 && WHICH[w] != 7)      /* generated: exactly the pad's new tones */
                             wrong += (now & ~was) != mask;
                         early += (float)bars * 15.0f / (float)par[P_TEMPO] > 3.0f;     /* s: about 2.5 */
                         late += (float)bars * 15.0f / (float)par[P_TEMPO] < 1.9f;

@@ -49,11 +49,11 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Bass oct", -1, 1, 0},   {"Glide", 0, 100, 20},    {"Fifth", 0, 100, 35},
     {"City", 0, 100, 5},      {"Rain", 0, 100, 20},
     {"Machine", 0, 100, 10},  {"Voice", 0, 2, 0},     {"Keys", 0, 3, 0},
-    {"Style", 0, 2, 0},        {"Celesta", 0, 100, 50},
+    {"Style", 0, 3, 0},        {"Celesta", 0, 100, 50},
 };
 const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PARAMS[i] : &PARAMS[0]; }
 
-/* the pieces: seven recipes for the whole garden (the FM-1's PRESETS, the web app's cards). Tune and
+/* the pieces: eight recipes for the whole garden (the FM-1's PRESETS, the web app's cards). Tune and
  * MIDI out are taken from here by neither: they belong to the player, not the piece */
 /*                     Pad Bel Bas Pul  Den Evo Dri Hit  Ech ET Rev Siz  Bri Swe Ton Mot  Tun MI Tem Rt Md Oc  PT  BO Gli Fif  Swi Hat Mac Voi Key Sty
  * (PT: the pad's colour, 0 Brass, 1 Pad; BO: the bass's octave) */
@@ -68,6 +68,7 @@ static const struct {
     {"Replicant",   {60, 45, 52, 30, 20, 30, 35, 0, 70, 4, 75, 97, 12, 85, 12, 85, 0, 1, 50, 4, 2, -1, 3, -1, 0, 15, 0, 0, 0, 0, 0, 0, 50}},
     {"Tears",       {55, 72, 40, 25, 22, 15, 0, 0, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 4, 0, 25, 0, 0, 40, 0, 2, 3, 1, 50}},
     {"Orion",       {55, 55, 60, 45, 35, 60, 15, 0, 45, 3, 70, 88, 38, 60, 30, 95, 0, 1, 52, 1, 2, 0, 0, -1, 0, 55, 10, 35, 25, 0, 0, 0, 50}},
+    {"Grain",       {65, 25, 55, 0, 20, 0, 0, 0, 25, 3, 60, 80, 35, 50, 30, 30, 0, 1, 72, 2, 1, 0, 2, 0, 0, 0, 0, 0, 0, 2, 3, 3, 50}},
 };
 
 const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }
@@ -118,7 +119,7 @@ void en_param_text(int i, int v, char *b)
     else if (i == P_KEYS)
         s = v == 3 ? "Celesta" : v == 2 ? "Glass" : v ? "Soft" : "Crisp";
     else if (i == P_STYLE)
-        s = v == 2 ? "Monument" : v ? "Hymn" : "Free";
+        s = v == 3 ? "Grain" : v == 2 ? "Monument" : v ? "Hymn" : "Free";
     else if (i == P_MODE)
         s = EN_MODE_NAME[(unsigned)v < EN_NMODES ? v : 0];
     else if (i == P_ROOT)
@@ -1008,6 +1009,18 @@ static const struct {
     {0, "m7", 0, D_ | F_ | A_ | C_, {-5, 3, 7, 10}, D_ | F_ | G_ | A_ | C_, 70, 115},     /* the lift */
     {8, "", 0, Bb_ | D_ | F_, {-4, 3, 8, 12}, Bb_ | C_ | D_ | F_ | G_, 50, 105},
     {5, "m", 0, G_ | Bb_ | D_, {-7, -4, 0, 5}, G_ | Bb_ | C_ | D_ | F_, -10, 100},
+    /* grain (Style: Grain), from H_GRAIN: written chords to play a looper or a sampler along with, in D minor
+     * and A minor at once. Only D E F G A B C (D Dorian, A minor, C major: no black keys), the bass on A under
+     * every chord, and nothing for the lead or the keys a semitone from a tone of the chord. len: how many
+     * bars the chord stays (not percent), on the bar and on a MIDI clock's too */
+    {0, "m7", 7, D_ | F_ | A_ | C_, {-5, 0, 3, 10}, D_ | F_ | G_ | A_ | C_, 0, 2},
+    {7, "m7", 7, A_ | C_ | E_ | G_, {-5, 2, 5, 10}, D_ | E_ | G_ | A_ | C_, 0, 2},
+    {3, "maj7", 7, F_ | A_ | C_ | E_, {-9, -2, 2, 7}, D_ | E_ | F_ | G_ | A_ | C_, 0, 2},
+    {7, "m9", 7, A_ | C_ | E_ | G_ | B_, {-5, 2, 5, 9}, D_ | E_ | G_ | A_ | B_ | C_, 0, 2},
+    {0, "sus2", 7, D_ | E_ | A_, {-5, 0, 2, 7}, D_ | E_ | G_ | A_ | B_ | C_, 0, 2},
+    {2, "m7", 7, E_ | G_ | B_ | D_, {-3, 2, 5, 12}, D_ | E_ | G_ | A_ | B_, 0, 2},
+    {5, "sus2", 7, G_ | A_ | D_, {-7, 0, 7, 12}, D_ | E_ | G_ | A_ | B_ | C_, 0, 2},
+    {10, "maj7", 7, C_ | E_ | G_ | B_, {-7, -2, 2, 9}, D_ | E_ | G_ | A_ | B_ | C_, 0, 2},
 };
 #undef T
 #undef D_
@@ -1024,6 +1037,7 @@ static const struct {
 #define H_CLIMAX 8
 #define H_OUTRO 13
 #define H_TEARS 16                              /* the first form's chords; the monument's follow */
+#define H_GRAIN 23                              /* and the grain's after those */
 static int hstate;
 static char fixed_name[2][16];                  /* the chord's written name, for the screen */
 static volatile uint8_t fixed_i;
@@ -1036,9 +1050,14 @@ static int monument_on(void)
 {
     return par[P_STYLE] == 2 && nsteps == 7 && (par[P_MODE] == MODE_DORIAN || par[P_MODE] == MODE_AEOLIAN);
 }
-static int hymn_on(void) { return tears_on() || monument_on(); }   /* a written form is being followed */
-static int form_first(void) { return monument_on() ? H_TEARS : 0; }
-static int form_end(void) { return monument_on() ? H_N : H_TEARS; }
+static int grain_on(void)                       /* Grain: D Dorian, whatever the root; its chords are written for D */
+{
+    return par[P_STYLE] == 3 && nsteps == 7 && par[P_MODE] == MODE_DORIAN;
+}
+static int hymn_on(void) { return tears_on() || monument_on() || grain_on(); }   /* a written form is being followed */
+static int still_on(void) { return monument_on() || grain_on(); }   /* slow chords where the notes are kept to the chord */
+static int form_first(void) { return grain_on() ? H_GRAIN : monument_on() ? H_TEARS : 0; }
+static int form_end(void) { return grain_on() ? H_N : monument_on() ? H_GRAIN : H_TEARS; }
 static float hymn_open(void) { return (float)HYMN[hstate].open100 * 0.01f; }
 
 /* chord i of the form, named in key root, into b (16 chars) */
@@ -1110,7 +1129,7 @@ static int sweet(int n)                         /* n, or the nearest tone of the
 static int fit(int n)                           /* in the monument: the nearest note that may sound over the chord */
 {
     int d, s, loose = 0;
-    if (!monument_on())
+    if (!still_on())
         return n;
     for (d = 0; d <= 6; d++)
         for (s = -1; s <= 1; s += 2) {
@@ -1273,6 +1292,7 @@ static int bass_home(void)                      /* where the bass belongs: the c
 }
 
 static float drift_left, drift_total, evolve;   /* evolve: Evolve, 0..1 */
+static float bar_clock;                         /* samples played since this bar began */
 static uint8_t change_pending, fifth_done;
 
 static void drift_reset(void)
@@ -1280,6 +1300,11 @@ static void drift_reset(void)
     drift_total = drift_secs(par[P_DRIFT]) * (0.7f + 0.6f * frand()) * EN_SR;
     if (hymn_on())                              /* shorter and nearly even; each chord its own length */
         drift_total = drift_secs(par[P_DRIFT]) * (0.64f + 0.12f * frand()) * (float)HYMN[hstate].len * (0.01f * EN_SR);
+    if (grain_on()) {                           /* whole bars, as measured (a MIDI clock's too): the chord moves on the bar
+                                                 * after the half bar left over, so it stays exactly len bars */
+        int h = hstate >= H_GRAIN && hstate < H_N ? hstate : H_GRAIN;
+        drift_total = ((float)HYMN[h].len - 0.5f) * (bar_clock > 0.0f ? bar_clock : 16.0f * step_len);
+    }
     drift_left = drift_total;
     fifth_done = 0;
 }
@@ -1855,7 +1880,7 @@ static uint32_t key_mask(void)                  /* the pitch classes a key sound
     int i;
     if (player.free)
         return 0xFFFu;
-    if (monument_on()) {                        /* the scale and the chord; where the chord steps outside the
+    if (still_on()) {                           /* the scale and the chord; where the chord steps outside the
                                                  * scale, the scale's notes a semitone either side give way */
         uint32_t t = HYMN[hstate].tones, out;
         t = ((t << r) | (t >> (12u - r))) & 0xFFFu;
@@ -2099,7 +2124,6 @@ static void weather_bar(void)                   /* a bar: perhaps a stroke, perh
 
 /* the grid: one call a sixteenth (MIDI clock: 6 ticks) */
 static uint32_t sixteenth;
-static float bar_clock;                         /* samples played since this bar began */
 static uint8_t next_from = 4, next_fast = 12;   /* the steps of the bar where the preview begins, and hurries */
 
 static int eighths(float secs, float bar, int hi)   /* about secs, as sixteenths in whole eighths, 4..hi */
@@ -2393,7 +2417,7 @@ static void apply(int p, int v)
     case P_HATS: rain_amt = (float)v * 0.01f; break;
     case P_MACHINE: machine_amt = fm_sqrtf((float)v * 0.01f); break;
     case P_DRIFT:
-        if (drift_total > 0.0f) {                /* keep the progress, at the new pace */
+        if (drift_total > 0.0f && !grain_on()) {                /* keep the progress, at the new pace */
             float frac = drift_left / drift_total;
             drift_total = drift_secs(v) * EN_SR;
             drift_left = frac * drift_total;
@@ -3074,7 +3098,7 @@ static void render_pad(uint32_t n)
     }
     en_pad_level = lvl;
     vel_air += (air * g - vel_air) * 0.05f;
-    pad_echo = monument_on() ? 0.04f : 0.2f;
+    pad_echo = still_on() ? 0.04f : 0.2f;
     EN_CALL(pad_bus)(n);
 }
 

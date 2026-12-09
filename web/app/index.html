@@ -212,9 +212,13 @@ function recipe(i) {
 function loadStore() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE) || "null");
-    if (s && s.slots && s.slots.length === 8 && W.app_npieces() === 7) {   // kept with eight scenes: Pyramid, the third, has gone
-      s.slots.splice(2, 1);
-      s.piece = s.piece === 2 ? 0 : s.piece > 2 ? s.piece - 1 : s.piece;
+    if (s && s.slots && !s.set) {        // kept before Grain: with Pyramid (eight scenes), or without it (seven)
+      if (s.slots.length === 8) {
+        s.slots.splice(2, 1);
+        s.piece = s.piece === 2 ? 0 : s.piece > 2 ? s.piece - 1 : s.piece;
+      }
+      if (s.slots.length === 7 && W.app_npieces() === 8) s.slots.push(recipe(7));   // Grain, from its recipe
+      s.set = 2;
     }
     if (s && s.slots && s.slots.length === W.app_npieces() && s.slots.every((x) => x.par.length <= W.app_nparams())) {
       s.slots.forEach((x, i) => {      // kept before the bass and the pulse had their own settings: those from the recipe
@@ -224,7 +228,7 @@ function loadStore() {
       return s;
     }
   } catch { /* none, or unreadable: the recipes */ }
-  return { piece: 0, slots: Array.from({ length: W.app_npieces() }, (_, i) => recipe(i)), tune: 0, gain: 2400, awake: false };
+  return { piece: 0, slots: Array.from({ length: W.app_npieces() }, (_, i) => recipe(i)), tune: 0, gain: 2400, awake: false, set: 2 };
 }
 let saveT = 0;
 function save() {
