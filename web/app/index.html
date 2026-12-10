@@ -53,7 +53,7 @@ canvas { display: block; width: 100%; aspect-ratio: 1 / 1.5; cursor: pointer; to
 #play-box .bar, #midi-box .bar { margin: 2px 0 6px; }
 #midi-box .bar { gap: 8px 14px; }
 #midi-box p { font-size: 13px; margin: 10px 0 0; }
-#recInfo { color: #ffa83a; font-variant-numeric: tabular-nums; }
+#recInfo, #midiInfo { color: #ffa83a; font-variant-numeric: tabular-nums; }
 #rec.on { border-color: #ff2d95; color: #ffd0e6; box-shadow: 0 0 10px #ff2d9560; }
 #piano { position: relative; height: 112px; user-select: none; -webkit-user-select: none; touch-action: none; }
 #piano button { position: absolute; top: 0; margin: 0; padding: 0 0 3px; border: 1px solid var(--paper); border-radius: 0 0 3px 3px;
@@ -201,8 +201,10 @@ details summary { cursor: pointer; margin: 6px 0 4px; }
       <div class="bar">
         <button id="midiFind" type="button">Send to a MIDI port...</button>
         <select id="midiPort" disabled aria-label="MIDI port"><option value="">Off</option></select>
+        <button id="midiTest" type="button" disabled title="Sends middle C on channel 1 for half a second">Test note</button>
+        <span id="midiInfo" role="status"></span>
       </div>
-      <p>Each voice has its own MIDI channel, as on the FM-1 with MIDI on: Pad 1, Chimes and Celesta 2, Bass 3, Lead 4, Boom 10. Record MIDI gives a .mid file with one track per voice, in the scene's tempo. A live port needs Chrome or Edge; on Windows a virtual port such as loopMIDI carries it into Bitwig or another program.</p>
+      <p>Each voice has its own MIDI channel, as on the FM-1 with MIDI on: Pad 1, Chimes and Celesta 2, Bass 3, Lead 4, Boom 10. A few controllers go with the notes: CC11 is how loud the pad (channel 1) and the bass (3) are, CC1 the arc of the piece (channels 1 to 4), and CC74 the brightness (Bright on channel 1, the bells' tone on 2). Record MIDI gives a .mid file with one track per voice, in the scene's tempo. A live port needs Chrome or Edge; on Windows a virtual port such as loopMIDI carries it into Bitwig or another program.</p>
     </fieldset>
     <div id="keybox"></div>
   </div>
@@ -547,7 +549,7 @@ function resetPiece() {
 // The engine's own MIDI out, as on the FM-1: channel 1 the pad, 2 the chimes and celesta, 3 the bass, 4 the lead, 10 the boom.
 // Each quantum of audio brings its messages with the audio clock's time; clock, start and stop are left out here.
 const MCH = [[0, "Pad"], [1, "Chimes"], [2, "Bass"], [3, "Lead"], [9, "Boom"]];
-let midiOut = null, midiAccess = null, rec = null, recTimer = 0;
+let midiOut = null, midiAccess = null, rec = null, recTimer = 0, midiSent = 0, midiTimer = 0;
 const midiWanted = () => !!(midiOut || rec);
 const midiParam = () => send({ t: "set", p: P.MIDI, v: midiWanted() ? 1 : 0 });
 function midiIn(m) {
@@ -556,6 +558,7 @@ function midiIn(m) {
     const st = ev[i], d1 = ev[i + 1], d2 = ev[i + 2];
     if (st >= 0xf8) continue;
     if (midiOut) {
+      midiSent++;
       const ts = ac.getOutputTimestamp(), when = ts.performanceTime ? ts.performanceTime + (m.at - ts.contextTime) * 1000 + 30 : 0;
       try { midiOut.send([st, d1, d2], Math.max(when, performance.now())); } catch { /* the port went away */ }
     }
@@ -570,6 +573,8 @@ function recEvent(s, st, d1, d2) {
     rec.active.add(key);
     rec.ev.push({ s, ch, on: 1, k: d1, v: d2 });
     rec.notes++;
+  } else if (ty === 0xb0) {
+    if (d1 !== 123) rec.ev.push({ s, ch, on: 2, k: d1, v: d2 });                // a controller (not all-notes-off)
   } else if (ty === 0x80 || ty === 0x90) {
     if (!rec.active.has(key)) return;                                         // an end for a note that began before the recording
     rec.active.delete(key);
@@ -623,7 +628,7 @@ function smf(r) {
     ev.sort((a, b) => a.tk - b.tk || a.on - b.on);       // at the same tick the ends come first
     const d = [0, ...meta(0x03, txt(name))];
     let at = 0;
-    for (const e of ev) { d.push(...vlq(e.tk - at), (e.on ? 0x90 : 0x80) | ch, e.k, e.v); at = e.tk; }
+    for (const e of ev) { d.push(...vlq(e.tk - at), (e.on === 2 ? 0xb0 : e.on ? 0x90 : 0x80) | ch, e.k, e.v); at = e.tk; }
     d.push(0, ...meta(0x2f, []));
     tracks.push(d);
   }
@@ -645,10 +650,17 @@ function fillPorts() {
   sel.disabled = false;
   if (keep && midiAccess.outputs.has(keep)) sel.value = keep; else if (midiOut) { midiOut = null; midiParam(); }
 }
+function midiShow() { if (midiOut) $("midiInfo").textContent = `Port open: ${midiOut.name}. Sent ${midiSent} messages.`; }
+function midiTest() {
+  if (!midiOut) return;
+  try { midiOut.send([0x90, 60, 100]); setTimeout(() => { try { midiOut.send([0x80, 60, 0]); } catch { /* gone */ } }, 500); midiSent++; midiShow(); } catch { $("midiInfo").textContent = "The port did not accept the note."; }
+}
 function midiPick() {
+  clearInterval(midiTimer); midiSent = 0; $("midiInfo").textContent = ""; $("midiTest").disabled = true;
   if (midiOut) { for (const [ch] of MCH) { try { midiOut.send([0xb0 | ch, 123, 0]); } catch { /* gone */ } } midiOut = null; }
   const id = $("midiPort").value;
   if (id && midiAccess) midiOut = midiAccess.outputs.get(id) || null;
+  if (midiOut) { $("midiTest").disabled = false; midiShow(); midiTimer = setInterval(midiShow, 1000); }
   midiParam();
 }
 
@@ -1213,6 +1225,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
   $("rec").onclick = recToggle;
   $("midiFind").onclick = midiFind;
   $("midiPort").onchange = midiPick;
+  $("midiTest").onclick = midiTest;
   $("play").onclick = () => setPlaying(!playing);
   $("freeze").onclick = (e) => {
     if (!ready) return;

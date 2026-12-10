@@ -30,7 +30,53 @@ API void app_midi_clear(void) { mqn = 0; }
 
 /* ---- control */
 API void app_init(void) { en_init(); }
-API void app_set(int p, int v) { en_set(p, v); }
+/* Controllers beside the notes (only with the MIDI parameter on): what a synth in a DAW cannot work out from notes alone.
+ * About 20 times a second, and only when a value moved. Channel 1 pad, 2 chimes, 3 bass, 4 lead (0-based here).
+ *   CC11 expression: the pad's loudness (ch 1) and the bass's (ch 3), as the engine breathes it
+ *   CC1  modulation: the arc of the piece, 0..127 around the middle (ch 1, 2, 3, 4)
+ *   CC74 brightness: the Bright parameter (ch 1) and the Bells tone (ch 2) */
+static int pv[64];
+static int cc_acc;
+static int16_t cc_last[8];
+static const uint8_t CC_CH[8] = {0, 0, 0, 1, 1, 2, 2, 3};
+static const uint8_t CC_NO[8] = {11, 1, 74, 1, 74, 11, 1, 1};
+static int cc_value(int k)
+{
+    float v = 0.0f;
+    switch (k) {
+    case 0: v = en_pad_level; break;
+    case 5: v = en_bass_level; break;
+    case 2: v = (float)pv[P_BRIGHT] * 0.01f; break;
+    case 4: v = (float)pv[P_BTONE] * 0.01f; break;
+    default: v = (en_arc + 1.0f) * 0.5f; break;
+    }
+    if (v < 0.0f)
+        v = 0.0f;
+    if (v > 1.0f)
+        v = 1.0f;
+    return (int)(v * 127.0f + 0.5f);
+}
+static void cc_tick(void)
+{
+    int k;
+    for (k = 0; k < 8; k++) {
+        int v = cc_value(k);
+        if (v != cc_last[k]) {
+            cc_last[k] = (int16_t)v;
+            en_midi_out(0xB0u | CC_CH[k], CC_NO[k], (uint32_t)v);
+        }
+    }
+}
+API void app_set(int p, int v)
+{
+    int k;
+    if (p >= 0 && p < 64)
+        pv[p] = v;
+    if (p == P_MIDI && v)
+        for (k = 0; k < 8; k++)
+            cc_last[k] = -1;                       /* send them all again when MIDI is switched on */
+    en_set(p, v);
+}
 API void app_pool(int pool) { en_pool((uint32_t)pool); }
 API void app_play(int on) { en_play(on); }
 API void app_next(void) { en_next(); }
@@ -53,6 +99,12 @@ API void app_render(int n, int gain_q12)
     if (n > 1024)
         n = 1024;
     en_render(buf, (uint32_t)n, (uint32_t)gain_q12);
+    cc_acc += n;
+    if (cc_acc >= 2205) {                          /* 50 ms */
+        cc_acc -= 2205;
+        if (pv[P_MIDI])
+            cc_tick();
+    }
     for (i = 0; i < n; i++) {
         out_l[i] = (float)buf[2 * i] * (1.0f / 8388608.0f);
         out_r[i] = (float)buf[2 * i + 1] * (1.0f / 8388608.0f);
