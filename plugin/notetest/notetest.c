@@ -34,10 +34,10 @@ typedef struct {
 static const char *const FEAT_I[] = { CLAP_PLUGIN_FEATURE_INSTRUMENT, NULL };
 static const char *const FEAT_N[] = { CLAP_PLUGIN_FEATURE_NOTE_EFFECT, NULL };
 static const clap_plugin_descriptor_t DESC[VARIANTS] = {
-    { CLAP_VERSION_INIT, "no.rontonic.fm1vang1.notetest.inst.midi", "VANG1 notetest instrument (MIDI)", "fm1-vang1", "https://github.com/rontonic/fm1-vang1", "", "", "0.1", "Plays notes on three MIDI channels (MIDI events)", FEAT_I },
-    { CLAP_VERSION_INIT, "no.rontonic.fm1vang1.notetest.inst.clap", "VANG1 notetest instrument (CLAP)", "fm1-vang1", "https://github.com/rontonic/fm1-vang1", "", "", "0.1", "Plays notes on three MIDI channels (CLAP note events)", FEAT_I },
-    { CLAP_VERSION_INIT, "no.rontonic.fm1vang1.notetest.fx.midi",   "VANG1 notetest note effect (MIDI)", "fm1-vang1", "https://github.com/rontonic/fm1-vang1", "", "", "0.1", "Plays notes on three MIDI channels (MIDI events)", FEAT_N },
-    { CLAP_VERSION_INIT, "no.rontonic.fm1vang1.notetest.fx.clap",   "VANG1 notetest note effect (CLAP)", "fm1-vang1", "https://github.com/rontonic/fm1-vang1", "", "", "0.1", "Plays notes on three MIDI channels (CLAP note events)", FEAT_N },
+    { CLAP_VERSION_INIT, "no.rontonic.fm1vang1.notetest.inst.midi", "Deckard notetest instrument (MIDI)", "Deckard", "https://github.com/rontonic/fm1-vang1", "", "", "0.1", "Plays notes on three MIDI channels (MIDI events)", FEAT_I },
+    { CLAP_VERSION_INIT, "no.rontonic.fm1vang1.notetest.inst.clap", "Deckard notetest instrument (CLAP)", "Deckard", "https://github.com/rontonic/fm1-vang1", "", "", "0.1", "Plays notes on three MIDI channels (CLAP note events)", FEAT_I },
+    { CLAP_VERSION_INIT, "no.rontonic.fm1vang1.notetest.fx.midi",   "Deckard notetest note effect (MIDI)", "Deckard", "https://github.com/rontonic/fm1-vang1", "", "", "0.1", "Plays notes on three MIDI channels (MIDI events)", FEAT_N },
+    { CLAP_VERSION_INIT, "no.rontonic.fm1vang1.notetest.fx.clap",   "Deckard notetest note effect (CLAP)", "Deckard", "https://github.com/rontonic/fm1-vang1", "", "", "0.1", "Plays notes on three MIDI channels (CLAP note events)", FEAT_N },
 };
 
 static void nt_reset(nt_t *p)
