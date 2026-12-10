@@ -38,6 +38,22 @@ input[type="checkbox"] { accent-color: var(--river-2); }
   #stage #display { flex: none; width: 100%; }
 }
 @media (max-width: 520px) { td .modegrp { float: none !important; display: flex !important; margin-top: 6px; } }
+@media (max-width: 700px) {                                /* a phone: the top as small as it can be, so the console is on the first screen */
+  body { padding-inline: 12px; padding-block: 6px 30px; }
+  h1 { font-size: 20px; margin: 2px 0 0; }
+  #sub { display: none; }
+  hr { margin: 6px 0; }
+  #keyLine { margin: 2px 0 6px; font-size: 13px; }
+  .bar { gap: 6px 8px; }
+  #go, #play, #freeze, #next { font-size: 12px; padding: 5px 9px; letter-spacing: .1em; }
+  .pair, .pair label, .pair select, .pair button { font-size: 14px; }
+  .pair select { padding: 1px 2px; }
+  #octName { font-size: 0; }
+  #octName::after { content: "Oct"; font-size: 14px; }
+  #tracks { width: 100%; padding: 8px 10px 10px; gap: 5px 8px; }
+  #tracks .cap { display: none; }
+  #tracks button { padding: 4px 8px; font-size: 14px; }
+}
 @media (max-width: 700px) { .evenly { justify-content: flex-start; gap: 8px 14px; flex-basis: 100%; } }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0; }
 #wrap { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
