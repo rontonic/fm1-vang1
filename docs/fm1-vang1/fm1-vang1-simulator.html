@@ -31,6 +31,14 @@ input[type="range"] { accent-color: var(--river-2); width: 100%; margin: 0; }
 input[type="checkbox"] { accent-color: var(--river-2); }
 .evenly { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; min-width: 0; }
 .pair { white-space: nowrap; }
+@media (max-width: 700px) {
+  #stage { flex-direction: column; align-items: stretch; }
+  #tracks { height: auto !important; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; padding-bottom: 12px; }
+  #tracks .cap { grid-column: 1 / -1; margin-bottom: 0; }
+  #stage #display { flex: none; width: 100%; }
+}
+@media (max-width: 520px) { td .modegrp { float: none !important; display: flex !important; margin-top: 6px; } }
+@media (max-width: 700px) { .evenly { justify-content: flex-start; gap: 8px 14px; flex-basis: 100%; } }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0; }
 #wrap { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
 #left { flex: 1 1 360px; max-width: 540px; }
@@ -579,6 +587,7 @@ function build() {
     lab.htmlFor = "mode"; lab.textContent = "Mode"; lab.style.marginRight = ".5em";
     const grp = document.createElement("span");              // the mode sits at the right edge of the frame
     grp.style.cssText = "float:right;display:inline-flex;align-items:center";
+    grp.className = "modegrp";
     grp.append(lab, md);
     rt.parentElement.append(grp);
     mrow.remove();
@@ -625,6 +634,7 @@ function alignBottoms() {
   if (!l || !r) return;
   l.style.boxSizing = r.style.boxSizing = "border-box";
   l.style.minHeight = r.style.minHeight = "";
+  if (r.getBoundingClientRect().left < l.getBoundingClientRect().right - 4) return;   // stacked on a narrow screen: nothing to line up
   const d = r.getBoundingClientRect().bottom - l.getBoundingClientRect().bottom;
   if (Math.abs(d) < 1) return;
   const s = d > 0 ? l : r;
