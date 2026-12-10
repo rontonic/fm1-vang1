@@ -84,7 +84,7 @@ td { padding: 3px 0; vertical-align: middle; }
 td.n { width: 7.8em; }
 /* the name lights up like a neon sign while its slider is dragged (or has the keyboard) */
 td.n label { display: inline-block; padding: 0 .45em; margin-left: -.45em; border: 1px solid transparent; border-radius: 3px; transition: color 1s ease-out, text-shadow 1s ease-out; }   /* the slow fade when the light goes out */
-tr:has(input[type="range"]:active) td.n label, tr:has(input[type="range"]:focus-visible) td.n label {
+tr.lit td.n label, tr:has(input[type="range"]:active) td.n label, tr:has(input[type="range"]:focus-visible) td.n label {
   color: #c8fffa; text-shadow: 0 0 4px rgba(47,230,220,.95), 0 0 10px rgba(47,230,220,.7); 
   transition: color .1s, text-shadow .1s; }
 td.v { width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
@@ -517,6 +517,21 @@ function rangeRow(p, label) {
     input.setAttribute("aria-description", tr.title);
   }
   input.setAttribute("aria-valuetext", ptext(p, par(p)));
+  {                                                         // the name's light follows the finger, not only :active (a phone drops that as soon as the thumb moves)
+    let down = false, timer = 0;
+    const lit = () => { clearTimeout(timer); tr.classList.add("lit"); };
+    const dim = () => { clearTimeout(timer); timer = setTimeout(() => tr.classList.remove("lit"), 0); };
+    const idle = () => { clearTimeout(timer); timer = setTimeout(() => tr.classList.remove("lit"), 700); };
+    const press = () => { down = true; lit(); }, release = () => { down = false; dim(); };
+    input.addEventListener("pointerdown", press);
+    input.addEventListener("touchstart", press, { passive: true });
+    input.addEventListener("pointerup", release);
+    input.addEventListener("touchend", release);
+    input.addEventListener("touchcancel", release);
+    input.addEventListener("change", release);
+    input.addEventListener("pointercancel", () => { down = false; idle(); });
+    input.addEventListener("input", () => { lit(); if (!down) idle(); });
+  }
   input.oninput = () => {
     setPar(p, +input.value);
     out.textContent = ptext(p, par(p));
