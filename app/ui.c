@@ -901,10 +901,10 @@ static void frame_box(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c)   
 /* a note's name in a little tag; the next x is returned */
 static int32_t chip(int32_t x, int32_t y, const char *s, int lit, uint16_t col, uint16_t tint)
 {
-    int32_t w = text_w(&FONT_T, s) + 6;
-    cv_round(x, y, w, 12, 3, lit ? col : tint);
-    cv_text(x + 3, y, &FONT_T, s, lit ? K_BG : K_DIM);
-    return x + w + 2;
+    int32_t w = text_w(&FONT_XS, s) + 5;
+    cv_round(x, y, w, 13, 3, lit ? col : tint);
+    cv_text(x + 2, y - 1, &FONT_XS, s, lit ? K_BG : K_DIM);
+    return x + w + 1;
 }
 
 /* the celesta's last notes, for the glints (Chimes: Celesta): new ones come when the engine's count moves */
@@ -1006,13 +1006,13 @@ static void draw_garden(void)
         lv[2] = en_bass_level;
         lv[3] = en_drone_lvl;
         for (l = 0; l < 4; l++) {
-            int32_t y = 77 + l * 11;
-            int32_t f = (int32_t)(fm_clampf(lv[l], 0.0f, 1.0f) * 28.0f + 0.5f);
-            cv_text(8, y, &FONT_T, VN[l], K_BRASS);
-            cv_round(46, y + 4, 28, 4, 2, K_SLOT);
+            int32_t y = 77 + l * 13;
+            int32_t f = (int32_t)(fm_clampf(lv[l], 0.0f, 1.0f) * 20.0f + 0.5f);
+            cv_text(8, y - 1, &FONT_XS, VN[l], K_BRASS);
+            cv_round(52, y + 4, 20, 4, 2, K_SLOT);
             if (f > 0)
-                cv_round(46, y + 4, f < 3 ? 3 : f, 4, 2, VC[l]);
-            x = 80;
+                cv_round(52, y + 4, f < 3 ? 3 : f, 4, 2, VC[l]);
+            x = 76;
             if (l == 0) {
                 uint32_t seen = 0;
                 float mx = 0.001f;
@@ -1029,12 +1029,12 @@ static void draw_garden(void)
                 if (en_lead_note)
                     chip(x, y, EN_NOTE_NAME[en_lead_note % 12u], 1, K_BELL, K_BELL_T);
                 else
-                    cv_text(x, y, &FONT_T, "listening", RGB(96, 84, 60));
+                    cv_text(x, y - 1, &FONT_XS, "listening", RGB(96, 84, 60));
             } else if (l == 2) {
                 if (en_bass_note)
                     chip(x, y, EN_NOTE_NAME[en_bass_note % 12u], 1, K_BASS, K_BASS_T);
                 else
-                    cv_text(x, y, &FONT_T, "-", RGB(96, 84, 60));
+                    cv_text(x, y - 1, &FONT_XS, "-", RGB(96, 84, 60));
             } else {
                 int any = 0;
                 for (i = 0; i < 12; i++)
@@ -1043,7 +1043,7 @@ static void draw_garden(void)
                         any = 1;
                     }
                 if (!any)
-                    cv_text(x, y, &FONT_T, "standby", RGB(96, 84, 60));
+                    cv_text(x, y - 1, &FONT_XS, "standby", RGB(96, 84, 60));
             }
         }
     }
@@ -1051,9 +1051,13 @@ static void draw_garden(void)
     /* the chimes: the four loops as steps (the height is the note, the beam the player); with Celesta the
      * celesta's own notes glint on a ruler; in Grain and End Titles there are none */
     {
-        const int32_t cx0 = 146, cw = 86;
-        cv_text(cx0, 75, &FONT_T, "CHIMES", K_BRASS);
-        cv_text(cx0 + text_w(&FONT_T, "CHIMES") + 5, 75, &FONT_T, bed ? "" : KEYS_NAME[proj.par[P_KEYS] & 3], RGB(120, 92, 48));
+        const int32_t cx0 = 158, cw = 74;
+        if (cel) {
+            cv_text(cx0, 75, &FONT_T, "CELESTA", K_BRASS);
+        } else {
+            cv_text(cx0, 75, &FONT_T, "CHIMES", K_BRASS);
+            cv_text(cx0 + text_w(&FONT_T, "CHIMES") + 4, 75, &FONT_T, bed ? "" : KEYS_NAME[proj.par[P_KEYS] & 3], RGB(120, 92, 48));
+        }
         if (bed) {
             cv_round(cx0, 89, cw, 31, 2, K_SLOT);
             text_c(cx0 + cw / 2, 98, &FONT_T, "NO", RGB(96, 84, 60));
@@ -1104,11 +1108,11 @@ static void draw_garden(void)
         static const int32_t AX[3] = {14, 84, 164};
         for (i = 0; i < 3; i++) {
             int g = i == 0 ? q16(en_drum_glow[1]) : i == 1 ? q16(en_drum_glow[2]) : (en_playing ? 4 + (int)((ui.frame / 30u) % 6u > 3u ? 6u - (ui.frame / 30u) % 6u : (ui.frame / 30u) % 6u) : 0);
-            cv_disc(AX[i], 133, 6, K_BRASS);
-            cv_disc(AX[i], 133, 5, K_BG);
+            cv_disc(AX[i], 138, 5, K_BRASS);
+            cv_disc(AX[i], 138, 4, K_BG);
             if (g)
-                cv_disc(AX[i], 133, 3 + g / 8, mix(K_BG, AC[i], 6 + g * 10 / 16));
-            cv_text(AX[i] + 10, 127, &FONT_T, AN[i], K_BRASS);
+                cv_disc(AX[i], 138, 2 + g / 8, mix(K_BG, AC[i], 6 + g * 10 / 16));
+            cv_text(AX[i] + 9, 132, &FONT_T, AN[i], K_BRASS);
         }
     }
 }
