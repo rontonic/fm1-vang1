@@ -844,20 +844,16 @@ static void draw_header(void)
     cv_blit(0, 0);
 }
 
-/* the garden: the scale as a ring of twelve, the chord lit in it; the four bell loops around it, each
- * a ring of its steps with its notes on it and its playhead going round; the three pulses on the
- * right, the four layers' levels on the left */
-#define CX 120
-#define CY 84
-static const int32_t LOOP_R[EN_NLOOP] = {36, 43, 50, 57};
-
-static void polar(int32_t cx, int32_t cy, float r, int i, int n, int32_t *x, int32_t *y)
-{
-    float a = (float)i * (FM_TWO_PI / (float)n);  /* step i of n, clockwise from the top */
-    float sx = fm_sinf(a) * r, sy = fm_cosf(a) * r;
-    *x = cx + (int32_t)(sx + (sx < 0.0f ? -0.5f : 0.5f));
-    *y = cy - (int32_t)(sy + (sy < 0.0f ? -0.5f : 0.5f));
-}
+/* the garden, as a small console (the simulator's): the chord now and next with the way between, the scale
+ * as one octave of keys, who sings what, the four chime loops, and three lamps for the ambience. All of it
+ * from what the engine publishes for the screen; nothing here makes a sound or a decision. */
+#define K_BRASS RGB(185, 128, 60)
+#define K_BRASS_D RGB(91, 59, 28)
+#define K_KEY RGB(236, 210, 150)
+#define K_KEY_OFF RGB(40, 44, 54)
+#define K_SLOT RGB(16, 22, 34)
+#define K_DRONE RGB(236, 192, 120)
+#define G_Y 0
 
 static const char *chord_now(char *nm)          /* the chord's name, as the garden shows it ("Em7") */
 {
@@ -875,92 +871,245 @@ static const char *chord_now(char *nm)          /* the chord's name, as the gard
     return en_chord_name(pcs, EN_NPAD + 1, nm);
 }
 
-static void draw_ring(void)
+
+static const char *next_name(char *nx)         /* the coming chord's name, "" when it is not chosen yet */
 {
-    uint32_t abs_pool = pool_abs(), chord = 0;
-    int i, l;
+    int pcs[5], k;
+    nx[0] = 0;
+    if (!en_next_ok)
+        return nx;
+    if (en_next_form)
+        return en_form_name(en_next_form / 16 - 1, en_next_form % 16, nx);
+    for (k = 0; k < 5; k++)
+        pcs[k] = (k < (en_next_n < 2 ? 2 : en_next_n) ? en_next_pc[k] : en_next_pc[0]) % 12;
+    return en_chord_name(pcs, 5, nx);
+}
+
+static void tx_r(int32_t rx, int32_t y, const felucca_font_t *f, const char *s, uint16_t c)
+{
+    cv_text(rx - text_w(f, s), y, f, s, c);
+}
+
+static void frame_box(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c)   /* a one pixel frame, inside */
+{
+    cv_rect(x, y, w, 1, c);
+    cv_rect(x, y + h - 1, w, 1, c);
+    cv_rect(x, y, 1, h, c);
+    cv_rect(x + w - 1, y, 1, h, c);
+}
+
+/* a note's name in a little tag; the next x is returned */
+static int32_t chip(int32_t x, int32_t y, const char *s, int lit, uint16_t col, uint16_t tint)
+{
+    int32_t w = text_w(&FONT_T, s) + 6;
+    cv_round(x, y, w, 12, 3, lit ? col : tint);
+    cv_text(x + 3, y, &FONT_T, s, lit ? K_BG : K_DIM);
+    return x + w + 2;
+}
+
+/* the celesta's last notes, for the glints (Chimes: Celesta): new ones come when the engine's count moves */
+static struct { uint32_t t; uint8_t n; } cel_h[5];
+static uint32_t cel_seen;
+
+static int cel_alive(uint32_t k)               /* 0..16: how bright glint k is, 0 gone (7 s) */
+{
+    uint32_t age = ui.frame - cel_h[k].t;
+    return cel_h[k].t && age < 420u ? (int)(16u - age * 16u / 420u) : 0;
+}
+
+static void draw_garden(void)
+{
+    static const char *const KEYS_NAME[4] = {"CRISP", "SOFT", "GLASS", "CELESTA"};
+    static const uint8_t WP[7] = {0, 2, 4, 5, 7, 9, 11};
+    static const int8_t BK[5][2] = {{1, 0}, {3, 1}, {6, 3}, {8, 4}, {10, 5}};
+    uint32_t pool = pool_abs(), chord = 0, next = en_next_ok ? en_next_all : 0u, drone = en_drone_mask;
+    char nm[16], nx[16], tm[8];
+    int i, l, k, root = proj.par[P_ROOT], bed = proj.par[P_STYLE] >= 3, cel = proj.par[P_KEYS] == 3;
+    int32_t w, x;
     for (i = 0; i < EN_NPAD; i++)
         chord |= 1u << (en_chord[i] % 12u);
-    for (l = 0; l < EN_NLOOP; l++) {
-        int len = EN_LOOP_LEN[l], s, pos = en_loop_pos[l], g = q16(en_loop_glow[l]);
-        for (s = 0; s < len; s++) {
-            int32_t x, y;
-            polar(CX, CY, (float)LOOP_R[l], s, len, &x, &y);
-            if (en_loop_note[l][s] >= 0)
-                cv_disc(x, y, 2, (s == pos && en_playing) ? mix(K_BELL, K_FROST, g / 2) : mix(K_BELL_T, K_BELL, 12));
-            else
-                cv_rect(x, y, 2, 2, K_LINE);
-        }
-        if (en_playing) {                        /* the playhead */
-            int32_t x, y;
-            polar(CX, CY, (float)LOOP_R[l], pos, len, &x, &y);
-            cv_disc(x, y, 1 + g / 6, mix(K_DIM, K_BELL, g));
-        }
-    }
-    for (i = 0; i < 12; i++) {                  /* the scale: C at the top */
-        int32_t x, y;
-        int in = (int)(abs_pool >> i & 1u), ch = (int)(chord >> i & 1u);
-        polar(CX, CY, 24.0f, i, 12, &x, &y);
-        if (i == proj.par[P_ROOT])
-            cv_disc(x, y, 5, K_TEXT);           /* the root: ringed in ink */
-        if (ch)
-            cv_disc(x, y, 4, mix(K_PAD_T, K_PAD, 6 + q16(en_pad_level) * 10 / 16));
-        else if (in)
-            cv_disc(x, y, 3, mix(K_PAD_T, K_PAD, 7));
-        else
-            cv_disc(x, y, 1, K_LINE);
-    }
-    {   /* the chord's name, in the middle */
-        char nm[16], *under = nm;
-        chord_now(nm);
-        while (*under && *under != '/')
-            under++;
-        if (*under) {                           /* a slash chord: the bass on a line of its own */
-            char bs[8];
-            int k;
-            for (k = 0; k < 7 && under[k]; k++)
-                bs[k] = under[k];
-            bs[k] = 0;
-            *under = 0;
-            text_c(CX, CY - 11, &FONT_XS, nm, en_frozen ? K_FROST : K_TEXT);
-            text_c(CX, CY - 1, &FONT_XS, bs, en_frozen ? K_FROST : K_TEXT);
-        } else if (text_w(&FONT_B, nm) <= 38)
-            text_c(CX, CY - 8, &FONT_B, nm, en_frozen ? K_FROST : K_TEXT);
-        else
-            text_c(CX, CY - 6, &FONT_XS, nm, en_frozen ? K_FROST : K_TEXT);
-    }
-}
 
-static void draw_meters(void)                    /* left: the four layers */
-{
-    static const uint16_t C[4] = {K_PAD, K_BELL, K_BASS, K_PULSE}, T[4] = {K_PAD_T, K_BELL_T, K_BASS_T, K_PULSE_T};
-    float lv[4], bm = 0.0f, dm = 0.0f;
-    int i;
-    for (i = 0; i < EN_NLOOP; i++)
-        bm = fm_maxf(bm, en_loop_glow[i]);
-    for (i = 0; i < EN_NDRUM; i++)
-        dm = fm_maxf(dm, en_drum_glow[i]);
-    lv[0] = en_pad_level * (float)proj.par[P_PAD] * 0.01f;
-    lv[1] = bm * (float)proj.par[P_BELLS] * 0.01f;
-    lv[2] = en_bass_level * (float)proj.par[P_BASS] * 0.01f;
-    lv[3] = dm * (float)proj.par[P_PULSE] * 0.01f;
-    for (i = 0; i < 4; i++) {
-        int32_t x = 10 + i * 11, h = (int32_t)(fm_clampf(lv[i], 0.0f, 1.0f) * 80.0f + 0.5f);
-        cv_round(x, 46, 7, 86, 3, T[i]);
-        if (h > 0)
-            cv_round(x, 46 + 86 - h - 2, 7, h + 2, 3, C[i]);
+    /* the chord: now (big), next, the time to it, and the way between */
+    chord_now(nm);
+    cv_text(8, 0, &FONT_T, "NOW", K_BRASS);
+    if (text_w(&FONT_M, nm) <= 124)
+        cv_text(8, 9, &FONT_M, nm, en_frozen ? K_FROST : K_TEXT);
+    else
+        cv_text(8, 13, &FONT_B, nm, en_frozen ? K_FROST : K_TEXT);
+    tx_r(232, 0, &FONT_T, "NEXT", K_BELL);
+    next_name(nx);
+    tx_r(232, 9, text_w(&FONT_B, nx) <= 104 ? &FONT_B : &FONT_XS, nx[0] ? nx : "-", nx[0] ? K_BELL : K_BELL_T);
+    if (ui.scale) {                              /* the keys edit the scale: a tag where the time is */
+        w = text_w(&FONT_T, "SCALE") + 8;
+        cv_round(232 - w, 24, w, 12, 3, K_PAD);
+        cv_text(232 - w + 4, 24, &FONT_T, "SCALE", K_BG);
+    } else if (en_key_note) {                    /* the note played on the keys */
+        char t[12];
+        const char *n = EN_NOTE_NAME[en_key_note % 12u];
+        for (i = 0; *n; i++)
+            t[i] = *n++;
+        itoa_u((uint32_t)en_key_note / 12u - 1u, t + i);
+        tx_r(232, 24, &FONT_T, t, K_BELL);
+    } else if (en_frozen) {
+        tx_r(232, 24, &FONT_T, "HELD", K_FROST);
+    } else if (en_playing) {
+        uint32_t s = (uint32_t)(en_left_s + 0.5f);
+        itoa_u(s / 60u, tm);
+        i = 0;
+        while (tm[i])
+            i++;
+        tm[i++] = ':';
+        tm[i++] = (char)('0' + (s % 60u) / 10u);
+        tm[i++] = (char)('0' + s % 10u);
+        tm[i] = 0;
+        tx_r(232, 24, &FONT_T, tm, K_PAD);
     }
-}
+    cv_round(8, 37, 224, 3, 1, K_LINE);
+    if (!en_frozen && en_drift > 0.01f) {
+        int32_t f = (int32_t)(en_drift * 224.0f + 0.5f);
+        cv_round(8, 37, f < 3 ? 3 : f, 3, 1, en_next_mask ? K_BELL : K_PAD);
+    }
 
-static void draw_pulse(void)                     /* right: the ambience: the city and machine, the drops */
-{
-    int d;
-    for (d = 1; d < EN_NDRUM; d++) {
-        int32_t cx = 212, cy = 52 + (2 * d - 1) * 17;
-        int g = q16(en_drum_glow[d]);
-        cv_disc(cx, cy, 2, K_LINE);
-        if (g)
-            cv_disc(cx, cy, 2 + g * 11 / 16, mix(K_PULSE_T, K_PULSE, g));
+    /* the scale: one octave of keys, C at the left. In the scale: lit; the chord: amber; the next chord:
+     * a teal frame; the drone: a spark at the top; the root: a dot */
+    for (i = 0; i < 7; i++) {
+        int pc = WP[i], in = (int)(pool >> pc & 1u), ch = (int)(chord >> pc & 1u);
+        int32_t kx = 9 + i * 32, cx = kx + 15;
+        cv_round(kx, 43, 30, 28, 2, !in ? K_KEY_OFF : ch ? K_PAD : K_KEY);
+        if (next >> pc & 1u)
+            frame_box(kx, 43, 30, 28, K_BELL);
+        if (drone >> pc & 1u)
+            cv_rect(cx - 1, 46, 3, 3, K_DRONE);
+        if (pc == root)
+            cv_disc(cx, 53, 1, ch || !in ? K_TEXT : K_BG);
+        text_c(cx, 58, &FONT_T, EN_NOTE_NAME[pc], !in ? K_OFF : ch ? K_BG : RGB(90, 70, 36));
+    }
+    for (i = 0; i < 5; i++) {
+        int pc = BK[i][0], in = (int)(pool >> pc & 1u), ch = (int)(chord >> pc & 1u);
+        int32_t kx = 9 + (BK[i][1] + 1) * 32 - 7;
+        cv_round(kx, 43, 13, 17, 2, !in ? RGB(10, 14, 21) : ch ? K_PAD : RGB(51, 80, 106));
+        if (next >> pc & 1u)
+            frame_box(kx, 43, 13, 17, K_BELL);
+        if (drone >> pc & 1u)
+            cv_rect(kx + 5, 45, 3, 3, K_DRONE);
+        if (pc == root)
+            cv_disc(kx + 6, 55, 1, K_TEXT);
+    }
+
+    /* the voices: a level and the notes that sound */
+    {
+        static const char *const VN[4] = {"PAD", "LEAD", "BASS", "DRONE"};
+        static const uint16_t VC[4] = {K_PAD, K_BELL, K_BASS, K_DRONE}, VT[4] = {K_PAD_T, K_BELL_T, K_BASS_T, RGB(70, 54, 30)};
+        float lv[4];
+        lv[0] = en_pad_level;
+        lv[1] = en_lead_note ? 1.0f : 0.0f;
+        lv[2] = en_bass_level;
+        lv[3] = en_drone_lvl;
+        for (l = 0; l < 4; l++) {
+            int32_t y = 77 + l * 11;
+            int32_t f = (int32_t)(fm_clampf(lv[l], 0.0f, 1.0f) * 28.0f + 0.5f);
+            cv_text(8, y, &FONT_T, VN[l], K_BRASS);
+            cv_round(46, y + 4, 28, 4, 2, K_SLOT);
+            if (f > 0)
+                cv_round(46, y + 4, f < 3 ? 3 : f, 4, 2, VC[l]);
+            x = 80;
+            if (l == 0) {
+                uint32_t seen = 0;
+                float mx = 0.001f;
+                for (i = 0; i < EN_NPAD; i++)
+                    mx = fm_maxf(mx, en_pad_amp[i]);
+                for (i = 0; i < EN_NPAD; i++) {
+                    int pc = en_chord[i] % 12;
+                    if (seen >> pc & 1u)
+                        continue;
+                    seen |= 1u << pc;
+                    x = chip(x, y, EN_NOTE_NAME[pc], en_pad_amp[i] > mx * 0.35f, K_PAD, K_PAD_T);
+                }
+            } else if (l == 1) {
+                if (en_lead_note)
+                    chip(x, y, EN_NOTE_NAME[en_lead_note % 12u], 1, K_BELL, K_BELL_T);
+                else
+                    cv_text(x, y, &FONT_T, "listening", RGB(96, 84, 60));
+            } else if (l == 2) {
+                if (en_bass_note)
+                    chip(x, y, EN_NOTE_NAME[en_bass_note % 12u], 1, K_BASS, K_BASS_T);
+                else
+                    cv_text(x, y, &FONT_T, "-", RGB(96, 84, 60));
+            } else {
+                int any = 0;
+                for (i = 0; i < 12; i++)
+                    if (drone >> i & 1u) {
+                        x = chip(x, y, EN_NOTE_NAME[i], 1, K_DRONE, VT[3]);
+                        any = 1;
+                    }
+                if (!any)
+                    cv_text(x, y, &FONT_T, "standby", RGB(96, 84, 60));
+            }
+        }
+    }
+
+    /* the chimes: the four loops as steps (the height is the note, the beam the player); with Celesta the
+     * celesta's own notes glint on a ruler; in Grain and End Titles there are none */
+    {
+        const int32_t cx0 = 146, cw = 86;
+        cv_text(cx0, 75, &FONT_T, "CHIMES", K_BRASS);
+        cv_text(cx0 + text_w(&FONT_T, "CHIMES") + 5, 75, &FONT_T, bed ? "" : KEYS_NAME[proj.par[P_KEYS] & 3], RGB(120, 92, 48));
+        if (bed) {
+            cv_round(cx0, 89, cw, 31, 2, K_SLOT);
+            text_c(cx0 + cw / 2, 98, &FONT_T, "NO", RGB(96, 84, 60));
+            text_c(cx0 + cw / 2, 107, &FONT_T, "SIGNAL", RGB(96, 84, 60));
+        } else if (cel) {
+            cv_round(cx0, 89, cw, 31, 2, K_SLOT);
+            cv_rect(cx0 + 3, 112, cw - 6, 1, K_BRASS_D);
+            for (i = 74; i <= 95; i++) {
+                int32_t gx = cx0 + 3 + (i - 74) * (cw - 7) / 21;
+                cv_rect(gx, 112, 1, i % 12 == 0 ? 4 : 2, K_BRASS_D);
+            }
+            for (k = 0; k < 5; k++) {
+                int a = cel_alive(k);
+                int32_t gx, top;
+                if (!a)
+                    continue;
+                gx = cx0 + 3 + ((int32_t)cel_h[k].n - 74) * (cw - 7) / 21;
+                top = 94 + (16 - a) * 12 / 16;
+                cv_rect(gx, top + 3, 1, 112 - top - 3, mix(K_BELL_T, K_BELL, a));
+                cv_disc(gx, top + 2, a > 12 ? 2 : 1, mix(K_BELL_T, a > 14 ? K_FROST : K_BELL, a));
+            }
+        } else {
+            int mx = 1;
+            for (l = 0; l < EN_NLOOP; l++)
+                for (i = 0; i < EN_LOOP_LEN[l]; i++)
+                    if (en_loop_note[l][i] > mx)
+                        mx = en_loop_note[l][i];
+            for (l = 0; l < EN_NLOOP; l++) {
+                int32_t y = 89 + l * 8, ln = EN_LOOP_LEN[l], g = q16(en_loop_glow[l]);
+                cv_round(cx0, y, cw, 6, 2, K_SLOT);
+                for (i = 0; i < ln; i++) {
+                    int nv = en_loop_note[l][i];
+                    int32_t sx = cx0 + 1 + i * (cw - 2) / ln, sw = (cw - 2) / ln - 1;
+                    if (nv >= 0)
+                        cv_rect(sx, y + 1 + (2 - (nv > mx ? mx : nv) * 2 / mx), sw < 1 ? 1 : sw, 2,
+                                (i == en_loop_pos[l] && en_playing) ? mix(K_BELL_T, K_BELL, g) : RGB(196, 106, 42));
+                }
+                if (en_playing)
+                    cv_rect(cx0 + 1 + en_loop_pos[l] * (cw - 2) / ln, y, 1, 6, g > 3 ? K_BELL : K_BELL_T);
+            }
+        }
+    }
+
+    /* the ambience: three lamps, lit by the city and the machine; the rain a slow shimmer */
+    {
+        static const char *const AN[3] = {"CITY", "MACHINE", "RAIN"};
+        static const uint16_t AC[3] = {K_PULSE, K_PAD, K_BELL};
+        static const int32_t AX[3] = {14, 84, 164};
+        for (i = 0; i < 3; i++) {
+            int g = i == 0 ? q16(en_drum_glow[1]) : i == 1 ? q16(en_drum_glow[2]) : (en_playing ? 4 + (int)((ui.frame / 30u) % 6u > 3u ? 6u - (ui.frame / 30u) % 6u : (ui.frame / 30u) % 6u) : 0);
+            cv_disc(AX[i], 133, 6, K_BRASS);
+            cv_disc(AX[i], 133, 5, K_BG);
+            if (g)
+                cv_disc(AX[i], 133, 3 + g / 8, mix(K_BG, AC[i], 6 + g * 10 / 16));
+            cv_text(AX[i] + 10, 127, &FONT_T, AN[i], K_BRASS);
+        }
     }
 }
 
@@ -1005,22 +1154,6 @@ static void draw_help(void)
         text_c(120, 54 + k * 21, &FONT_B, l[k] + (l[k][0] == ' '), K_TEXT);
 }
 
-static void draw_keys(void)                     /* top left: SCALE while the keys edit it, else the note played */
-{
-    if (ui.scale) {
-        cv_round(6, 4, text_w(&FONT_B, "SCALE") + 10, 18, 5, K_PAD);
-        cv_text(11, 5, &FONT_B, "SCALE", K_BG);
-    } else if (en_key_note) {
-        char t[12];
-        const char *n = EN_NOTE_NAME[en_key_note % 12u];
-        int i = 0;
-        while (*n)
-            t[i++] = *n++;
-        itoa_u((uint32_t)en_key_note / 12u - 1u, t + i);
-        cv_text(8, 5, &FONT_B, t, K_BELL);
-    }
-}
-
 static void draw_main(void)
 {
     uint32_t h = hash(2166136261u, pool_abs() | (uint32_t)proj.par[P_ROOT] << 12 | (uint32_t)en_frozen << 16 | proj.piece << 24 |
@@ -1038,35 +1171,38 @@ static void draw_main(void)
         return;
     }
     for (i = 0; i < EN_NPAD; i++)
-        h = hash(h, en_chord[i]);
+        h = hash(h, en_chord[i] | (uint32_t)q16(en_pad_amp[i] * 4.0f) << 8);
     for (i = 0; i < EN_NLOOP; i++) {
         uint32_t s;
         h = hash(h, en_loop_pos[i] | (uint32_t)q16(en_loop_glow[i]) << 8);
         for (s = 0; s < EN_LOOP_LEN[i]; s++)
-            h = hash(h, (uint32_t)(en_loop_note[i][s] >= 0));
+            h = hash(h, (uint32_t)(en_loop_note[i][s] + 1));
     }
-    for (i = 0; i < EN_NDRUM; i++)
-        h = hash(h, en_drum_pos[i] | (uint32_t)q16(en_drum_glow[i]) << 8 | en_drum_pat[i] << 13 | (uint32_t)en_pulse_rest << 31);
-    h = hash(h, (uint32_t)(en_drift * 40.0f) | (uint32_t)q16(en_pad_level) << 8 | (uint32_t)q16(en_bass_level) << 13);
-    h = hash(h, (uint32_t)ui.scale | (uint32_t)en_key_note << 8);
-    for (i = 0; i < 4; i++)
-        h = hash(h, (uint32_t)proj.par[i]);
+    for (i = 1; i < EN_NDRUM; i++)
+        h = hash(h, (uint32_t)q16(en_drum_glow[i]));
+    h = hash(h, (uint32_t)(en_drift * 224.0f) | (uint32_t)q16(en_pad_level) << 8 | (uint32_t)q16(en_bass_level) << 13 |
+                    (uint32_t)q16(en_drone_lvl) << 18);
+    h = hash(h, (uint32_t)ui.scale | (uint32_t)en_key_note << 8 | (uint32_t)en_lead_note << 16 | (uint32_t)en_bass_note << 24);
+    h = hash(h, (uint32_t)en_drone_mask | (uint32_t)en_next_all << 12 | (uint32_t)en_next_ok << 28 | (uint32_t)(en_next_mask != 0) << 29);
+    h = hash(h, (uint32_t)(en_left_s + 0.5f) | (uint32_t)en_form << 16);
+    h = hash(h, (uint32_t)proj.par[P_KEYS] | (uint32_t)proj.par[P_STYLE] << 4 | (en_playing ? (ui.frame / 30u) % 6u : 0u) << 8);
+    if (proj.par[P_KEYS] == 3 && proj.par[P_STYLE] < 3) {            /* the celesta's glints: new ones, and how bright */
+        uint32_t k;
+        if ((uint32_t)en_cel_count != cel_seen) {
+            cel_seen = (uint32_t)en_cel_count;
+            for (k = 4; k > 0; k--)
+                cel_h[k] = cel_h[k - 1];
+            cel_h[0].t = ui.frame ? ui.frame : 1u;
+            cel_h[0].n = (uint8_t)en_cel_note;
+        }
+        for (k = 0; k < 5; k++)
+            h = hash(h, (uint32_t)cel_alive(k) | (uint32_t)cel_h[k].n << 8);
+    }
     if (h == ui.sig[1])
         return;
     ui.sig[1] = h;
     cv_begin(240, MAIN_H, K_BG);
-    if (en_frozen) {                             /* the way to the next chord, top right (held: frozen) */
-        cv_text(232 - text_w(&FONT_XS, "held"), 4, &FONT_XS, "held", K_FROST);
-    } else {
-        int32_t w = 30, f = (int32_t)(en_drift * (float)w + 0.5f);
-        cv_round(232 - w, 8, w, 6, 3, K_LINE);
-        if (f > 0)
-            cv_round(232 - w, 8, f < 6 ? 6 : f, 6, 3, K_PAD);
-    }
-    draw_keys();
-    draw_ring();
-    draw_meters();
-    draw_pulse();
+    draw_garden();
     cv_blit(0, MAIN_Y);
 }
 

@@ -1,0 +1,16 @@
+# the garden as a console: the chime loops, the celesta's glints, and the scenes with no chimes
+wait 500
+turn PRESET 4
+expect piece 4
+wait 15000
+shot tears.png
+tap ARP
+tap ARP
+spin K1 2
+expect par30 3
+wait 40000
+shot celesta.png
+turn PRESET 2
+expect piece 6
+wait 10000
+shot grain.png
