@@ -2466,6 +2466,22 @@ static uint32_t ext_age;
 
 static void tempo_set(void) { step_len = EN_SR * 60.0f / ((float)par[P_TEMPO] * 4.0f); }
 
+/* MIDI switched on while the garden sounds (a recording starts, a port is joined): say which notes are held now,
+ * so that what began before is not missing. Only MIDI; the sound is the same. */
+static void midi_sync(void)
+{
+    int i;
+    if (!en_playing)
+        return;
+    for (i = 0; i < EN_NPAD; i++)
+        if (pad[i].midi_note && pad[i].amp > 1e-3f)
+            midi(0x90, pad[i].midi_note, (uint32_t)(50.0f + 40.0f * pad[i].peak));
+    if (!bass.rest && bass.amp > 1e-3f)
+        midi(0x92, bass.midi_note, 80);
+    if (lead.gate)
+        midi(0x93, lead.midi_note, 80);
+}
+
 static void apply(int p, int v)
 {
     const en_param_t *pi = &PARAMS[p];
@@ -2535,6 +2551,8 @@ static void apply(int p, int v)
     case P_MIDI:
         if (!v)
             en_midi_out(0xB0, 123, 0);
+        else
+            midi_sync();
         break;
     default: break;
     }

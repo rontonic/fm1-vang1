@@ -10,12 +10,23 @@
 
 #define API __attribute__((used, visibility("default")))
 
+/* The engine's MIDI out (the MIDI parameter): kept as three bytes a message until the page has read them.
+ * Channels: 1 pad, 2 chimes and celesta, 3 bass, 4 lead, 10 the boom; also clock, start and stop. */
+#define MQ 512
+static uint8_t mq[MQ * 3];
+static int mqn;
 void en_midi_out(uint32_t st, uint32_t d1, uint32_t d2)
 {
-    (void)st;
-    (void)d1;
-    (void)d2;
+    if (mqn >= MQ)
+        return;
+    mq[mqn * 3] = (uint8_t)st;
+    mq[mqn * 3 + 1] = (uint8_t)d1;
+    mq[mqn * 3 + 2] = (uint8_t)d2;
+    mqn++;
 }
+API int app_midi_n(void) { return mqn; }
+API uint8_t *app_midi_buf(void) { return mq; }
+API void app_midi_clear(void) { mqn = 0; }
 
 /* ---- control */
 API void app_init(void) { en_init(); }
