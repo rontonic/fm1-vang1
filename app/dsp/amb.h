@@ -113,7 +113,7 @@ extern volatile uint8_t en_next_on;            /* .. 1: in a flash, their keys' 
                                                 * twice as fast in the last second */
 extern volatile uint8_t en_next_ok, en_next_pc[5], en_next_n;   /* (UI) the whole coming chord: pitch classes, else en_next_form */
 extern volatile uint16_t en_next_form, en_next_all, en_drone_mask;           /* the hymn's coming chord (as en_form); the drone's tones (bit pc) */
-extern volatile float en_left_s, en_drone_lvl, en_keys_gate;                  /* seconds to the chord change; the drone's level 0..1 */
+extern volatile float en_left_s, en_drone_lvl, en_keys_gate, en_cel_note, en_cel_count;                  /* seconds to the chord change; the drone's level 0..1 */
 extern volatile uint8_t en_lead_note, en_bass_note;             /* the lead's and the bass's note (MIDI), 0: silent */
 extern volatile float en_pad_level, en_bass_level;
 extern volatile uint8_t en_loop_pos[EN_NLOOP];

@@ -29,6 +29,8 @@ button[aria-pressed="true"] { background: var(--river); }
 select { background: var(--panel); border: 1px solid var(--ink); padding: 1px 2px; }
 input[type="range"] { accent-color: var(--river-2); width: 100%; margin: 0; }
 input[type="checkbox"] { accent-color: var(--river-2); }
+.evenly { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; min-width: 0; }
+.pair { white-space: nowrap; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0; }
 #wrap { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
 #left { flex: 1 1 360px; max-width: 540px; }
@@ -81,9 +83,10 @@ table { width: 100%; border-collapse: collapse; }
 td { padding: 3px 0; vertical-align: middle; }
 td.n { width: 7.8em; }
 /* the name lights up like a neon sign while its slider is dragged (or has the keyboard) */
-td.n label { display: inline-block; padding: 0 .45em; margin-left: -.45em; border: 1px solid transparent; border-radius: 3px; transition: color .12s, border-color .12s, box-shadow .12s, text-shadow .12s; }
+td.n label { display: inline-block; padding: 0 .45em; margin-left: -.45em; border: 1px solid transparent; border-radius: 3px; transition: color 1s ease-out, text-shadow 1s ease-out; }   /* the slow fade when the light goes out */
 tr:has(input[type="range"]:active) td.n label, tr:has(input[type="range"]:focus-visible) td.n label {
-  color: #c8fffa; text-shadow: 0 0 4px rgba(47,230,220,.95), 0 0 10px rgba(47,230,220,.7); }
+  color: #c8fffa; text-shadow: 0 0 4px rgba(47,230,220,.95), 0 0 10px rgba(47,230,220,.7); 
+  transition: color .1s, text-shadow .1s; }
 td.v { width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
 #scale button { width: 2.6em; padding: 2px 0; margin: 1px; background: var(--panel); }
 #scale button[aria-pressed="true"] { background: var(--green-3); }
@@ -100,7 +103,16 @@ td.v { width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
 #go:active, #play:active, #freeze:active, #next:active { background: color-mix(in srgb, var(--neon) 35%, #080b12); }
 #freeze[aria-pressed="true"] { background: color-mix(in srgb, var(--neon) 38%, #080b12); color: #fff; box-shadow: 0 0 16px var(--neon), inset 0 0 14px color-mix(in srgb, var(--neon) 55%, transparent); }
 #go:disabled, #play:disabled, #freeze:disabled, #next:disabled { opacity: .4; box-shadow: none; text-shadow: none; cursor: default; }
-#foot { margin-top: 16px; font-size: 13px; }
+#foot { margin-top: 14px; font-size: 13px; }
+#foot-tools { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+#foot-tools button { min-width: 11.5em; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 3px;
+  color: #ecc078; background: linear-gradient(#141b27, #0c1119); border: 1px solid #b9803c; }
+#foot-tools button:hover { box-shadow: 0 0 8px rgba(185,128,60,.6); }
+#foot-tools button[data-armed] { color: #ffd9a8; border-color: #ff7a1a; box-shadow: 0 0 8px rgba(255,122,26,.55); }
+#awake-l { display: inline-flex; align-items: center; gap: .5em; cursor: pointer; color: var(--ink); }
+#awake { accent-color: var(--river-2); width: 1.1em; height: 1.1em; margin: 0; }
+#foot-hint { margin: 12px 0 0; max-width: 90em; color: #b9a074; line-height: 1.5; }
+#foot-credit { margin: 8px 0 0; color: #7d6c4c; font-size: 12px; letter-spacing: .03em; }
 details summary { cursor: pointer; margin: 6px 0 4px; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 #scale button.root:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -122,12 +134,14 @@ details summary { cursor: pointer; margin: 6px 0 4px; }
   <button id="play" hidden>Rest</button>
   <button id="freeze" aria-pressed="false">Freeze</button>
   <button id="next">Next chord</button>
-  <label for="colour">Pad</label> <select id="colour"><option value="0">Brass</option><option value="1">Pad</option><option value="2">Strings</option><option value="3">Choir</option><option value="4">Velvet</option><option value="5">Hollow</option><option value="6">Iron</option></select>
-  <label for="voice">Lead</label> <select id="voice"><option value="0">Synth</option><option value="1">Sax</option><option value="2">Ribbon</option></select>
-  <label for="keys">Chimes</label> <select id="keys"><option value="0">Crisp</option><option value="1">Soft</option><option value="2">Glass</option><option value="3">Celesta</option></select>
-  <span role="group" aria-labelledby="octName">
+  <div class="evenly">
+  <span class="pair"><label for="colour">Pad</label> <select id="colour"><option value="0">Brass</option><option value="1">Pad</option><option value="2">Strings</option><option value="3">Choir</option><option value="4">Velvet</option><option value="5">Hollow</option><option value="6">Iron</option></select></span>
+  <span class="pair"><label for="voice">Lead</label> <select id="voice"><option value="0">Synth</option><option value="1">Sax</option><option value="2">Ribbon</option></select></span>
+  <span class="pair"><label for="keys">Chimes</label> <select id="keys"><option value="0">Crisp</option><option value="1">Soft</option><option value="2">Glass</option><option value="3">Celesta</option></select></span>
+  <span role="group" aria-labelledby="octName" class="pair">
     <span id="octName">Lead octave</span> <button id="octDn" aria-label="Lead an octave down">&minus;</button>
     <span id="octVal">0</span> <button id="octUp" aria-label="Lead an octave up">+</button></span>
+  </div>
 </div>
 
 <div id="wrap">
@@ -158,9 +172,14 @@ details summary { cursor: pointer; margin: 6px 0 4px; }
 <div id="announce" class="sr" aria-live="polite" aria-atomic="true"></div>
 </main>
 <hr>
-<footer id="foot">Click a key in the scale display, or its button under Key, Scale and tuning, to add it to the scale or take it out. Each scene keeps its settings in this browser.
-  <button id="reset">Reset this scene</button> <label><input type="checkbox" id="awake"> Keep screen on</label><br>
-  Inspired by Vangelis. Built on AMB-1 by Charles Vestal (MPL-2.0). The same engine runs on the M-VAVE FM-1.</footer>
+<footer id="foot">
+  <div id="foot-tools">
+    <button id="reset">Reset this scene</button>
+    <label id="awake-l"><input type="checkbox" id="awake"> Keep screen on</label>
+  </div>
+  <p id="foot-hint">Click a key in the scale display, or its button under Key, Scale and tuning, to add it to the scale or take it out. Each scene keeps its settings in this browser.</p>
+  <p id="foot-credit">Inspired by Vangelis. Built on AMB-1 by Charles Vestal (MPL-2.0). The same engine runs on the M-VAVE FM-1.</p>
+</footer>
 </div>
 
 <script>
@@ -580,6 +599,25 @@ function build() {
   host.innerHTML = "";
   host.appendChild(fs);
 }
+// the last box of each column ends on the same line: the shorter one grows
+function alignBottoms() {
+  const l = document.querySelector("#keybox fieldset"), rs = document.querySelectorAll("#right fieldset"), r = rs[rs.length - 1];
+  if (!l || !r) return;
+  l.style.boxSizing = r.style.boxSizing = "border-box";
+  l.style.minHeight = r.style.minHeight = "";
+  const d = r.getBoundingClientRect().bottom - l.getBoundingClientRect().bottom;
+  if (Math.abs(d) < 1) return;
+  const s = d > 0 ? l : r;
+  s.style.minHeight = (s.getBoundingClientRect().height + Math.abs(d)).toFixed(2) + "px";
+}
+{
+  let busy = false;
+  const run = () => { if (busy) return; busy = true; requestAnimationFrame(() => { alignBottoms(); busy = false; }); };
+  window.addEventListener("resize", run);
+  const ro = new ResizeObserver(run); ro.observe(document.body);
+  document.addEventListener("toggle", run, true);
+  new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
+}
 const keyLine = () => `${note(par(P.ROOT))} ${modeName()}, ${par(P.TEMPO)} bpm`;
 const spokenKey = () => `${sayNote(note(par(P.ROOT)))} ${MODE_WORDS[modeName()] || modeName()}, ${par(P.TEMPO)} beats a minute`;
 function buildTracks() {
@@ -637,6 +675,7 @@ function keysStandby(on) {
   else { k.innerHTML = KEYS_HTML; k.disabled = false; k.value = par(P.KEYS); }
 }
 const ST_X = ST_KEY + 6;                                   // amb_api.c: the coming chord, the time left, who sings what
+let celSeen = 0; const celHist = [];                          // the celesta glints shown in the garden
 function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
   g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function text(s, x, y, px, col, align, mono, bold) {
@@ -796,13 +835,33 @@ function draw() {
     text("NO SIGNAL", 50 * u, 81.5 * u, 2.8 * u, C.brass, "center");
     if ("letterSpacing" in g) g.letterSpacing = "0px";
   }
-  if (k3 && !bed) {                                          // Celesta: the patterns rest, the celesta voice plays on its own
-    g.fillStyle = "rgba(8,11,18,0.74)"; rrect(4 * u, 67 * u, 92 * u, 21.5 * u, 0.8 * u); g.fill();
-    if ("letterSpacing" in g) g.letterSpacing = `${0.9 * u}px`;
-    text("CELESTA", 50 * u, 75 * u, 4.2 * u, C.brassL, "center", false, true);
-    if ("letterSpacing" in g) g.letterSpacing = `${0.6 * u}px`;
-    text("SPARSE GLINTS, ON THEIR OWN", 50 * u, 81.5 * u, 2.6 * u, C.brass, "center");
-    if ("letterSpacing" in g) g.letterSpacing = "0px";
+  if (k3 && !bed) {                                          // Celesta: the patterns rest; the celesta's own notes glint on a ruler, fading
+    const now = performance.now(), cnt = st ? st[ST_X + 16] : 0;
+    if (cnt < celSeen) celHist.length = 0;
+    if (st && cnt !== celSeen) { celHist.push({ t: now, n: st[ST_X + 15] }); celSeen = cnt; if (celHist.length > 12) celHist.shift(); }
+    g.fillStyle = "#0b1019"; rrect(4 * u, 68.2 * u, 92 * u, 20.4 * u, 0.8 * u); g.fill();
+    const x0 = 9 * u, x1 = 91 * u, yb = 83 * u, N0 = 74, N1 = 95, xn = (n) => x0 + (n - N0) / (N1 - N0) * (x1 - x0);
+    for (let n = N0; n <= N1; n++) {                          // the ruler: one tick per note, the C's marked and named
+      const c = n % 12 === 0, x = xn(n);
+      g.fillStyle = c ? C.brass : C.brassD; g.fillRect(x - 0.15 * u, yb, 0.3 * u, (c ? 2.2 : 1.2) * u);
+      if (c) text("C", x, yb + 4.6 * u, 2.4 * u, C.brass, "center");
+    }
+    g.fillStyle = C.brassD; g.fillRect(x0, yb - 0.15 * u, x1 - x0, 0.3 * u);
+    celHist.forEach((h, i) => {
+      const age = (now - h.t) / 1000, a = Math.max(0, 1 - age / 7);
+      if (a <= 0) return;
+      const x = xn(h.n), top = (72.5 + 9 * (1 - a * a)) * u, last = i === celHist.length - 1;
+      g.save(); g.globalAlpha = a; g.shadowColor = C.teal; g.shadowBlur = (last && age < 1.2 ? 3 : 1.2) * u;
+      g.strokeStyle = C.teal; g.lineWidth = 0.35 * u; g.beginPath(); g.moveTo(x, yb); g.lineTo(x, top + 1.6 * u); g.stroke();
+      g.fillStyle = age < 0.5 ? "#e8fffd" : C.teal; g.beginPath(); g.arc(x, top + 1.6 * u, (age < 0.5 ? 1.5 : 1.0) * u, 0, Math.PI * 2); g.fill();
+      g.restore();
+      text(note(h.n % 12), x, top - 0.6 * u, 2.7 * u, a > 0.4 ? C.brassL : C.brass, "center", false, true);
+    });
+    if (!celHist.length) {
+      if ("letterSpacing" in g) g.letterSpacing = `${0.6 * u}px`;
+      text("WAITING FOR A GLINT", 50 * u, 76 * u, 2.6 * u, C.brass, "center");
+      if ("letterSpacing" in g) g.letterSpacing = "0px";
+    }
   }
 
   // ---- the voices: the pad's four, the lead, the bass and the drone: a level and the notes that sound

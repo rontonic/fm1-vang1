@@ -52,7 +52,7 @@ API void app_render(int n, int gain_q12)
 #define ST_KEY (32 + EN_NLOOP * EN_LOOP_MAX)        /* the keys: note, mask, state */
 #define ST_FORM (ST_KEY + 3)                       /* the written chord (en_form) */
 #define ST_X (ST_KEY + 6)                         /* the coming chord, the time left, who sings what */
-#define ST_N (ST_X + 15)
+#define ST_N (ST_X + 17)
 static float st[ST_N];
 API float *app_state(void)
 {
@@ -100,6 +100,8 @@ API float *app_state(void)
     st[ST_X + 12] = en_drone_lvl;
     st[ST_X + 13] = en_next_all;
     st[ST_X + 14] = en_keys_gate;
+    st[ST_X + 15] = en_cel_note;
+    st[ST_X + 16] = en_cel_count;
     return st;
 }
 API int app_state_len(void) { return ST_N; }

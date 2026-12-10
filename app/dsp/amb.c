@@ -329,7 +329,7 @@ volatile uint8_t en_chord[EN_NPAD], en_chord_root, en_chord_n;
 volatile uint16_t en_form;
 volatile uint8_t en_next_ok, en_next_pc[5], en_next_n, en_lead_note, en_bass_note;   /* (UI) the whole coming chord, and who sings what */
 volatile uint16_t en_next_form, en_next_all, en_drone_mask;
-volatile float en_left_s, en_drone_lvl, en_keys_gate;
+volatile float en_left_s, en_drone_lvl, en_keys_gate, en_cel_note, en_cel_count;   /* (UI) the last celesta note and how many have sounded */
 volatile float en_drift, en_pad_level, en_bass_level;
 volatile uint8_t en_loop_pos[EN_NLOOP];
 volatile int8_t en_loop_note[EN_NLOOP][EN_LOOP_MAX];
@@ -2082,6 +2082,8 @@ static void celesta_step(uint32_t k)
     if (try_ < 24) {
         celesta_voice(n + (par[P_BOCT] < 0 ? -12 : 0), 0.45f + 0.4f * frand() - (cel_left > 0 ? 0.1f : 0.0f), 0);
         cel_last = n;
+        en_cel_note = (float)n;
+        en_cel_count += 1.0f;
     }
     if (cel_left > 0) {
         cel_left--;
