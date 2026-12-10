@@ -332,4 +332,5 @@ void project_apply(void)
         en_set(i, proj.par[i]);
     en_pool(proj.pool);
     en_key_free(proj.keysfree);
+    en_scene(proj.piece);
 }

@@ -679,7 +679,7 @@ function paintKeys() {
   if (!state) return;
   const snd = state[ST_KEY], mask = state[ST_KEY + 1], st = state[ST_KEY + 2], oct = par(P.BOCT);
   const next = S.preview === false ? 0 : state[ST_KEY + 4], on = state[ST_KEY + 5];   // the coming chord's new tones
-  const sig = `${snd} ${mask} ${st} ${oct} ${next} ${next && on}`;
+  const sig = `${snd} ${mask} ${st} ${oct} ${next} ${next && on} ${playing}`;
   if (sig === painted) return;
   painted = sig;
   for (const [n, el] of keyEls) {
@@ -688,7 +688,7 @@ function paintKeys() {
     el.classList.toggle("next", !!(coming && on));
     el.classList.toggle("snd", snd > 0 && n === snd - 12 * oct);
   }
-  $("keyState").textContent = st === 2 ? "You have the lead" : st === 1 ? "The lead waits for you" : "";
+  $("keyState").textContent = st === 2 ? "You have the lead" : st === 1 ? "The lead waits for you" : playing ? "Vang1 has the lead" : "";
 }
 function buildPiano() {
   const el = $("piano"), whites = [];

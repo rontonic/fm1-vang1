@@ -61,10 +61,10 @@ static const struct {
     const char *name;
     int8_t v[P_NPARAMS];
 } PIECES[EN_NPIECES] = {
-    {"Los Angeles", {60, 65, 55, 35, 40, 35, 12, 0, 45, 3, 65, 82, 40, 50, 35, 50, 0, 1, 72, 2, 5, 0, 6, 0, 0, 0, 20, 35, 25, 1, 1, 2, 50}},
+    {"Los Angeles", {60, 60, 55, 35, 70, 35, 12, 0, 45, 3, 65, 82, 40, 50, 70, 50, 0, 1, 72, 2, 5, 0, 6, 0, 0, 0, 20, 35, 25, 1, 1, 2, 50}},
     {"Off-World",   {40, 80, 15, 35, 30, 25, 30, 0, 65, 4, 80, 92, 22, 70, 8, 35, 0, 1, 60, 0, 5, -1, 1, 0, 0, 0, 15, 0, 0, 0, 0, 0, 50}},
     {"Replicant",   {52, 55, 55, 35, 35, 40, 30, 0, 30, 0, 60, 75, 68, 30, 30, 55, 0, 1, 96, 9, 1, 0, 5, 0, 0, 45, 20, 40, 0, 0, 2, 0, 50}},
-    {"Implants",    {45, 30, 55, 35, 20, 5, 8, 0, 40, 3, 70, 85, 35, 65, 30, 70, 0, 1, 64, 7, 5, 0, 3, 0, 0, 45, 75, 30, 55, 0, 0, 0, 50}},
+    {"Implants",    {45, 30, 55, 35, 20, 5, 8, 0, 40, 3, 70, 85, 35, 65, 30, 70, 0, 1, 64, 7, 5, 0, 3, 0, 0, 45, 75, 30, 30, 0, 0, 0, 50}},
     {"Tears",       {55, 72, 40, 25, 22, 15, 0, 0, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 4, 0, 25, 0, 0, 40, 0, 2, 3, 1, 50}},
     {"Orion",       {55, 55, 60, 45, 35, 60, 15, 0, 45, 3, 70, 88, 38, 60, 30, 95, 0, 1, 52, 1, 2, 0, 0, -1, 0, 55, 10, 35, 25, 0, 0, 0, 50}},
     {"Grain",       {65, 25, 40, 0, 20, 0, 0, 0, 25, 3, 60, 80, 30, 50, 30, 30, 0, 1, 72, 2, 1, 0, 2, -1, 0, 0, 0, 0, 0, 2, 3, 3, 70}},
@@ -951,6 +951,19 @@ static const struct {
 };
 
 static float pulse_vol, city_amt, rain_amt, machine_amt;
+static int mach_rare, en_scene_i = -1;          /* Implants: the machine comes very seldom */
+
+void en_scene(int i)
+{
+    const char *s;
+    if (i == en_scene_i)
+        return;
+    en_scene_i = i;
+    s = (unsigned)i < EN_NPIECES ? PIECES[i].name : "";
+    mach_rare = s[0] == 'I' && s[1] == 'm' && s[2] == 'p';   /* Implants */
+    if (mach.t < 0.0f)                          /* the next visit: Implants, two to five minutes in; else as it was */
+        mach.wait = mach_rare ? 120.0f + 180.0f * frand() : fm_minf(mach.wait, 15.0f + 60.0f * frand());
+}
 static float step_len, pulse_left;               /* a sixteenth, in samples; to the next MIDI clock pulse */
 static int boom_gap;                             /* bars before another stroke may come */
 
@@ -4247,7 +4260,7 @@ static void render_machine(uint32_t n, float g)
         }
         if (mach.t > mach.len + 3.5f) {
             mach.t = -1.0f;
-            mach.wait = 90.0f + 110.0f * frand();   /* a rare visitor */
+            mach.wait = mach_rare ? 480.0f + 240.0f * frand() : 90.0f + 110.0f * frand();   /* a rare visitor (Implants: once in about ten minutes) */
         }
     }
     want = mach.t >= 0.0f && mach.t < mach.len ? 1.0f : 0.0f;

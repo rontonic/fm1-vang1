@@ -79,6 +79,7 @@ void en_play(int on);                          /* the garden grows / rests (the 
 void en_next(void);                            /* the next chord: on the next bar (now while resting) */
 void en_freeze(int on);
 void en_seed(uint32_t s);                      /* stir some entropy into the generators */
+void en_scene(int i);                          /* which scene is playing (Implants: the machine a rare visitor) */
 void en_panic(void);                           /* everything quiet, now */
 /* the player's lead: one voice, the last key down sounds; the generated lead keeps out while keys are
  * held and for a while after */
