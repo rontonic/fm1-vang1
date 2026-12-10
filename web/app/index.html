@@ -6,8 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#080b12">
-<title>Deckard · Generative ambience of Blade Runner - a replicant of Amb-1</title>
-<meta name="description" content="Deckard: generative ambience of Blade Runner - a replicant of Amb-1.">
+<title>fm1-vang1 · Generative ambience of Blade Runner - a replicant of Amb-1</title>
+<meta name="description" content="fm1-vang1: generative ambience of Blade Runner - a replicant of Amb-1.">
 <style>
 /* the city of Blade Runner at night: blue-black, warm lamp-light, amber signs, teal neon */
 :root {
@@ -151,7 +151,7 @@ details summary { cursor: pointer; margin: 6px 0 4px; }
 <body>
 <div id="page">
 <main>
-<h1>Deckard</h1>
+<h1>fm1-vang1</h1>
 <p id="sub">Generative ambience of Blade Runner - a replicant of Amb-1</p>
 <hr>
 
@@ -417,7 +417,7 @@ async function begin() {
   }
 }
 // A second of silence, looping: a media element playing keeps the page's audio going with the screen locked
-// and puts Deckard on the lock screen (Play / Stop through the media session).
+// and puts fm1-vang1 on the lock screen (Play / Stop through the media session).
 let silent = null;
 function keepAlive() {
   const n = 8000, b = new ArrayBuffer(44 + 2 * n), v = new DataView(b);
@@ -469,7 +469,7 @@ function setPlaying(on) {
 }
 function mediaSession() {
   if (!navigator.mediaSession || !window.MediaMetadata) return;
-  navigator.mediaSession.metadata = new MediaMetadata({ title: pieceName(S.piece), artist: "Deckard" });
+  navigator.mediaSession.metadata = new MediaMetadata({ title: pieceName(S.piece), artist: "fm1-vang1" });
   try {
     navigator.mediaSession.setActionHandler("play", () => setPlaying(true));
     navigator.mediaSession.setActionHandler("pause", () => setPlaying(false));
@@ -600,7 +600,7 @@ function recToggle() {
   const end = Math.max(r.last, ac.currentTime - r.t0 - 0.2);
   for (const key of r.active) r.ev.push({ s: end, ch: key >> 7, on: 0, k: key & 127, v: 0 });
   if (!r.notes) { $("recInfo").textContent = "Nothing was recorded. Is it playing?"; return; }
-  const file = smf(r), name = `Deckard-${r.scene.replace(/[^A-Za-z0-9]+/g, "-")}-${new Date().toISOString().slice(0, 16).replace(/[-:]/g, "").replace("T", "-")}.mid`;
+  const file = smf(r), name = `fm1-vang1-${r.scene.replace(/[^A-Za-z0-9]+/g, "-")}-${new Date().toISOString().slice(0, 16).replace(/[-:]/g, "").replace("T", "-")}.mid`;
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([file], { type: "audio/midi" })); a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
@@ -616,7 +616,7 @@ function smf(r) {
   const meta = (type, d) => [0xff, type, ...vlq(d.length), ...d];
   const chunk = (id, d) => { out.push(...txt(id), d.length >>> 24, (d.length >> 16) & 255, (d.length >> 8) & 255, d.length & 255); for (let i = 0; i < d.length; i += 8192) out.push(...d.slice(i, i + 8192)); };
   const us = Math.round(60e6 / r.bpm);
-  const tracks = [[0, ...meta(0x03, txt("Deckard")), 0, ...meta(0x01, txt(`${r.scene}, ${r.key}`)), 0, ...meta(0x51, [us >> 16, (us >> 8) & 255, us & 255]), 0, ...meta(0x58, [4, 2, 24, 8]), 0, ...meta(0x2f, [])]];
+  const tracks = [[0, ...meta(0x03, txt("fm1-vang1")), 0, ...meta(0x01, txt(`${r.scene}, ${r.key}`)), 0, ...meta(0x51, [us >> 16, (us >> 8) & 255, us & 255]), 0, ...meta(0x58, [4, 2, 24, 8]), 0, ...meta(0x2f, [])]];
   for (const [ch, name] of MCH) {
     const ev = r.ev.filter((e) => e.ch === ch).map((e) => ({ ...e, tk: Math.max(0, Math.round(e.s * tps)) }));
     if (!ev.length) continue;
@@ -1139,7 +1139,7 @@ function paintKeys() {
     el.classList.toggle("next", !!(coming && on));
     el.classList.toggle("snd", snd > 0 && n === snd - 12 * oct);
   }
-  $("keyState").textContent = st === 2 ? "You have the lead" : st === 1 ? "The lead waits for you" : playing ? "Deckard has the lead" : "";
+  $("keyState").textContent = st === 2 ? "You have the lead" : st === 1 ? "The lead waits for you" : playing ? "Vang1 has the lead" : "";
 }
 function buildPiano() {
   const el = $("piano"), whites = [];
