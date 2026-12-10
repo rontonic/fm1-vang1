@@ -156,7 +156,7 @@ details summary { cursor: pointer; margin: 6px 0 4px; }
 </div>
 <div class="bar">
   <button id="go">Play</button>
-  <button id="play" hidden>Rest</button>
+  <button id="play" hidden>Stop</button>
   <button id="freeze" aria-pressed="false">Freeze</button>
   <button id="next">Next chord</button>
   <div class="evenly">
@@ -391,7 +391,7 @@ async function begin() {
     $("play").hidden = false;
     setPlaying(true);
     if (document.activeElement === document.body || document.activeElement === go) $("play").focus();   // Play (the start button) is gone: its place
-    heard.piece = `${pieceName(S.piece)}, ${spokenKey()}. Growing`;
+    heard.piece = `${pieceName(S.piece)}, ${spokenKey()}. Playing`;
     hear();
     mediaSession();
     if (S.awake) wake(true);
@@ -403,7 +403,7 @@ async function begin() {
   }
 }
 // A second of silence, looping: a media element playing keeps the page's audio going with the screen locked
-// and puts fm1-vang1 on the lock screen (Play / Rest through the media session).
+// and puts fm1-vang1 on the lock screen (Play / Stop through the media session).
 let silent = null;
 function keepAlive() {
   const n = 8000, b = new ArrayBuffer(44 + 2 * n), v = new DataView(b);
@@ -447,10 +447,10 @@ function watch() {
   chordT = setTimeout(hear, Math.max(0, 4000 - (performance.now() - chordAt)));
 }
 function setPlaying(on) {
-  if (ready && on !== playing) { tell(on ? "Growing" : "Resting"); }
+  if (ready && on !== playing) { tell(on ? "Playing" : "Stopped"); }
   playing = on;
   send({ t: "play", v: on ? 1 : 0 });
-  $("play").textContent = on ? "Rest" : "Play";
+  $("play").textContent = on ? "Stop" : "Play";
   if (navigator.mediaSession) navigator.mediaSession.playbackState = on ? "playing" : "paused";
 }
 function mediaSession() {
