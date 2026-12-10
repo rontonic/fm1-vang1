@@ -155,7 +155,7 @@ details summary { cursor: pointer; margin: 6px 0 4px; }
   <span id="keyLine"></span>
 </div>
 <div class="bar">
-  <button id="go">Begin</button>
+  <button id="go">Play</button>
   <button id="play" hidden>Rest</button>
   <button id="freeze" aria-pressed="false">Freeze</button>
   <button id="next">Next chord</button>
@@ -344,7 +344,7 @@ const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platfor
 async function begin() {
   const go = $("go");
   go.disabled = true;
-  go.textContent = "Starting...";
+  go.textContent = "Loading...";
   try {
     ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100, latencyHint: "playback" });
     const workletUrl = URL.createObjectURL(new Blob([AMB_WORKLET], { type: "text/javascript" }));
@@ -390,7 +390,7 @@ async function begin() {
     go.hidden = true;
     $("play").hidden = false;
     setPlaying(true);
-    if (document.activeElement === document.body || document.activeElement === go) $("play").focus();   // Begin is gone: its place
+    if (document.activeElement === document.body || document.activeElement === go) $("play").focus();   // Play (the start button) is gone: its place
     heard.piece = `${pieceName(S.piece)}, ${spokenKey()}. Growing`;
     hear();
     mediaSession();
@@ -398,7 +398,7 @@ async function begin() {
     if (Math.abs(ac.sampleRate - 44100) > 1) msg(`Audio at ${ac.sampleRate} Hz: the pitch will be off.`);
   } catch (err) {
     go.disabled = false;
-    go.textContent = "Begin";
+    go.textContent = "Play";
     msg("No sound: " + (err && err.message || err));
   }
 }
@@ -984,7 +984,7 @@ const PC_KEYS = { KeyA: 60, KeyW: 61, KeyS: 62, KeyE: 63, KeyD: 64, KeyF: 65, Ke
 const keyEls = new Map(), holders = new Map();               // note -> its button; what holds a note -> the note
 let painted = "";
 function noteOn(who, n) {
-  if (!ready) { msg("Press Begin first."); return; }
+  if (!ready) { msg("Press Play first."); return; }
   if (holders.get(who) === n) return;
   noteOff(who);
   const already = [...holders.values()].includes(n);
