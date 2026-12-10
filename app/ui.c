@@ -1112,7 +1112,7 @@ static void draw_knobs(void)
         v = knob_get(k);
         /* the celesta's level, greyed while the keys are something else */
         int grain = k == P_CELVOL && proj.par[P_STYLE] >= 3;     /* in Grain and End Titles the same knob is the drone's level */
-        int off = k == P_CELVOL && !grain && proj.par[P_KEYS] != 3;
+        int off = (k == P_CELVOL && !grain && proj.par[P_KEYS] != 3) || (k == P_CHIMEVOL && (proj.par[P_KEYS] == 3 || proj.par[P_STYLE] >= 3));   /* the chimes' level: nothing to do with Celesta (it plays alone) or in Grain and End Titles */
         if (off)
             fill = K_OFF;
         /* read at arm's length: the name bold, the value large, a plain bar under it */

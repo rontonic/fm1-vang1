@@ -1736,7 +1736,7 @@ static void celesta_voice(int n, float vel, int32_t wait)
 
 static void bell_ring(int l, int slot)
 {
-    if (par[P_KEYS] == KEYS_CELESTA)            /* the celesta keeps its own, irregular time */
+    if (par[P_KEYS] == KEYS_CELESTA || bed_on())   /* the celesta keeps its own, irregular time; Grain and End Titles have no chimes */
         return;
     {
     int n = bell_note(l, loop_note[l][slot]);
@@ -4612,7 +4612,7 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
     en_left_s = drift_total > 0.0f ? fm_maxf(drift_left, 0.0f) * (1.0f / EN_SR) : 0.0f;
     en_lead_note = lead.gate ? lead.midi_note : 0;
     en_bass_note = bass.rest ? 0 : bass.midi_note;
-    en_keys_gate = space_on() ? sp[SP_BELLS] : 1.0f;     /* (UI) End Titles: the keys only in the middle of the arc */
+    en_keys_gate = bed_on() ? 0.0f : 1.0f;              /* (UI) Grain and End Titles: no chimes (the pattern notes are not played) */
     if (space_on() && sdr[sdr_cur].lvl > 0.0f) {
         const int dpc = ((int)sdr[sdr_cur].note) % 12;
         en_drone_mask = (uint16_t)((1u << dpc) | (1u << ((dpc + 7) % 12)) | (sp[SP_UP] > 0.05f ? 1u << ((dpc + 2) % 12) : 0u));

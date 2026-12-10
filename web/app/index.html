@@ -80,11 +80,26 @@ legend { text-transform: uppercase; }
 table { width: 100%; border-collapse: collapse; }
 td { padding: 3px 0; vertical-align: middle; }
 td.n { width: 7.8em; }
+/* the name lights up like a neon sign while its slider is dragged (or has the keyboard) */
+td.n label { display: inline-block; padding: 0 .45em; margin-left: -.45em; border: 1px solid transparent; border-radius: 3px; transition: color .12s, border-color .12s, box-shadow .12s, text-shadow .12s; }
+tr:has(input[type="range"]:active) td.n label, tr:has(input[type="range"]:focus-visible) td.n label {
+  color: #c8fffa; text-shadow: 0 0 4px rgba(47,230,220,.95), 0 0 10px rgba(47,230,220,.7); }
 td.v { width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
 #scale button { width: 2.6em; padding: 2px 0; margin: 1px; background: var(--panel); }
 #scale button[aria-pressed="true"] { background: var(--green-3); }
 #scale button.root { outline: 2px solid var(--river-2); outline-offset: -3px; }
-#go { font-size: 17px; padding: 4px 18px; background: var(--river); }
+/* the three neon signs: Vegas orange, rain teal, Joi magenta (Blade Runner 2049) */
+#go, #play, #freeze, #next { text-transform: uppercase; letter-spacing: .14em; font-weight: 600; font-size: 13px; padding: 6px 16px; border-radius: 3px;
+  --neon: #ff7a1a; color: #ffd9a8; border: 1px solid var(--neon);
+  background: linear-gradient(#1a1008, #0d0a0c); box-shadow: 0 0 6px color-mix(in srgb, var(--neon) 55%, transparent), inset 0 0 8px color-mix(in srgb, var(--neon) 25%, transparent);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--neon) 80%, transparent); transition: box-shadow .15s, background .15s; }
+#go, #play { font-size: 15px; padding: 6px 22px; }
+#freeze { --neon: #2fe6dc; color: #c8fffa; background: linear-gradient(#08181c, #090d12); }
+#next { --neon: #ff2d95; color: #ffd0e6; background: linear-gradient(#1c0a16, #0d0a12); }
+#go:hover, #play:hover, #freeze:hover, #next:hover { box-shadow: 0 0 14px var(--neon), inset 0 0 12px color-mix(in srgb, var(--neon) 45%, transparent); }
+#go:active, #play:active, #freeze:active, #next:active { background: color-mix(in srgb, var(--neon) 35%, #080b12); }
+#freeze[aria-pressed="true"] { background: color-mix(in srgb, var(--neon) 38%, #080b12); color: #fff; box-shadow: 0 0 16px var(--neon), inset 0 0 14px color-mix(in srgb, var(--neon) 55%, transparent); }
+#go:disabled, #play:disabled, #freeze:disabled, #next:disabled { opacity: .4; box-shadow: none; text-shadow: none; cursor: default; }
 #foot { margin-top: 16px; font-size: 13px; }
 details summary { cursor: pointer; margin: 6px 0 4px; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -474,10 +489,12 @@ function rangeRow(p, label) {
   out.setAttribute("aria-hidden", "true");                  // the slider says its own value
   input.value = par(p);
   out.textContent = ptext(p, par(p));
-  if (p === P.CELVOL && par(P.STYLE) < 3 && par(P.KEYS) !== 3) {   // greyed: nothing to do until Keys is Celesta (in Grain and End Titles it is the drone)
+  const greyed = p === P.CELVOL && par(P.STYLE) < 3 && par(P.KEYS) !== 3 ? "Choose Chimes: Celesta to use this"     // (in Grain and End Titles the same knob is the drone)
+               : p === P.CHIMEVOL && (par(P.STYLE) >= 3 || par(P.KEYS) === 3) ? (par(P.KEYS) === 3 && par(P.STYLE) < 3 ? "Celesta plays on its own: use the Celesta level" : "No chimes in this scene") : "";
+  if (greyed) {
     input.disabled = true;
     tr.className = "off";
-    tr.title = "Choose Chimes: Celesta to use this";
+    tr.title = greyed;
     input.setAttribute("aria-description", tr.title);
   }
   input.setAttribute("aria-valuetext", ptext(p, par(p)));
@@ -518,6 +535,15 @@ function build() {
   const cm = par(P.MODE), custom = modeName() === "Custom";
   sel("Mode", "mode", MODES.map(([m, name]) => [m, custom && m === cm ? name + " (changed)" : name]), cm,
       (m) => { setPar(P.MODE, m); setPool(W.app_mode_pool(m)); refresh(); });
+  {                                                         // root and mode share one line
+    const rt = t.querySelector("#root"), md = t.querySelector("#mode"), lab = document.createElement("label"), mrow = md.closest("tr");
+    lab.htmlFor = "mode"; lab.textContent = "Mode"; lab.style.marginRight = ".5em";
+    const grp = document.createElement("span");              // the mode sits at the right edge of the frame
+    grp.style.cssText = "float:right;display:inline-flex;align-items:center";
+    grp.append(lab, md);
+    rt.parentElement.append(grp);
+    mrow.remove();
+  }
   const tr = document.createElement("tr");
   tr.innerHTML = `<td class="n" id="scaleName">Scale</td><td colspan="2" id="scale" role="group" aria-labelledby="scaleName"></td>`;
   const ap = poolAbs();
@@ -720,8 +746,8 @@ function draw() {
   }
 
   // ---- the bells: four loops as steps; the height of a mark is its note; the beam is the player; the first step is marked
-  const KEYC = ["#c46a2a", "#a58650", "#5fb7c4", "#ecc078"], bed = par(P.STYLE) >= 3, k3 = par(P.KEYS) === 3, kc = KEYC[k3 ? 1 : par(P.KEYS)] || C.amberD;   // Celesta keys are soft keys, plus the celesta voice (not in Grain and End Titles)
-  section("Chimes \u00b7 " + (k3 ? (bed ? "Soft" : "Soft + Celesta") : ptext(P.KEYS, par(P.KEYS))), 64, 90, u, "step 1 at the left");
+  const KEYC = ["#c46a2a", "#a58650", "#5fb7c4", "#ecc078"], bed = par(P.STYLE) >= 3, k3 = par(P.KEYS) === 3, kc = KEYC[par(P.KEYS)] || C.amberD;   // with Celesta the patterns do not play: the celesta voice does; Grain and End Titles have no chimes
+  section("Chimes" + (bed ? "" : " \u00b7 " + ptext(P.KEYS, par(P.KEYS))), 64, 90, u, k3 || bed ? "" : "step 1 at the left");
   const standby = !!st && st[ST_X + 14] < 0.05;            // End Titles: the keys wait for the middle of the arc
   keysStandby(standby);
   if (standby) {                                           // no signal: sine waves in a bed of noise, like a dead channel
@@ -768,6 +794,14 @@ function draw() {
     text("STANDBY", 50 * u, 75 * u, 4.2 * u, C.amber, "center", false, true);
     if ("letterSpacing" in g) g.letterSpacing = `${0.6 * u}px`;
     text("NO SIGNAL", 50 * u, 81.5 * u, 2.8 * u, C.brass, "center");
+    if ("letterSpacing" in g) g.letterSpacing = "0px";
+  }
+  if (k3 && !bed) {                                          // Celesta: the patterns rest, the celesta voice plays on its own
+    g.fillStyle = "rgba(8,11,18,0.74)"; rrect(4 * u, 67 * u, 92 * u, 21.5 * u, 0.8 * u); g.fill();
+    if ("letterSpacing" in g) g.letterSpacing = `${0.9 * u}px`;
+    text("CELESTA", 50 * u, 75 * u, 4.2 * u, C.brassL, "center", false, true);
+    if ("letterSpacing" in g) g.letterSpacing = `${0.6 * u}px`;
+    text("SPARSE GLINTS, ON THEIR OWN", 50 * u, 81.5 * u, 2.6 * u, C.brass, "center");
     if ("letterSpacing" in g) g.letterSpacing = "0px";
   }
 
