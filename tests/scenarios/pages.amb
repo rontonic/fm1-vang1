@@ -1,4 +1,4 @@
-# two pages on one button (ARP: Lead, Lead 2; FX: Ambience, Space); Lead 2's Keys and Notes; the Key page
+# two pages on one button (ARP: Lead, Chimes; FX: Ambience, Space); the Chimes page: sound, Notes, Level; Preview on Setup; the Key page
 wait 500
 tap ARP
 expect view 2
@@ -20,12 +20,23 @@ key 1 down
 wait 100
 expect keynote 54
 key 1 up
-# Preview: on from the start, a click off and back
+# Level: the chimes' own level, the one the scene came with; a turn moves it
+expect par7 60
+spin K4 -1
+expect par7 59
+spin K4 1
+expect par7 60
+# Preview (on the Setup page): on from the start, a click off and back
+tap GLO
+expect view 8
 expect preview 1
 spin K4 -1
 expect preview 0
 spin K4 1
 expect preview 1
+tap ARP
+tap ARP
+expect view 3
 # the second page stays the second until its button is pressed again
 tap ARP
 expect view 2
@@ -71,9 +82,6 @@ expect view 8
 wait 200
 shot setup.png
 # Notes and Preview are kept with the project
-tap ARP
-tap ARP
-expect view 3
 spin K4 -1
 tap SAVE
 reboot

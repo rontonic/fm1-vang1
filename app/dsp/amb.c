@@ -41,14 +41,14 @@ const uint8_t EN_DRUM_N[EN_NDRUM] = {16, 12, 7};
 
 static const en_param_t PARAMS[P_NPARAMS] = {
     {"Pad", 0, 100, 60},      {"Lead", 0, 100, 65},    {"Bass", 0, 100, 45},     {"Ambience", 0, 100, 40},
-    {"Density", 0, 100, 40},  {"Evolve", 0, 100, 35},   {"Drift", 0, 100, 25},    {"Booms", 0, 100, 0},
+    {"Density", 0, 100, 40},  {"Evolve", 0, 100, 35},   {"Drift", 0, 100, 25},    {"Chime level", 0, 100, 65},
     {"Echo", 0, 100, 45},     {"Echo time", 0, 5, 3},   {"Reverb", 0, 100, 65},   {"Size", 0, 100, 80},
     {"Bright", 0, 100, 40},   {"Swell", 0, 100, 60},    {"Lead tone", 0, 100, 50}, {"Motion", 0, 100, 50},
     {"Tune", -50, 50, 0},     {"MIDI out", 0, 1, 1},    {"Tempo", 30, 120, 72},   {"Root", 0, 11, 2},
     {"Mode", 0, EN_NMODES - 1, 1}, {"Lead oct", -2, 2, 0}, {"Pad tone", 0, 6, 0},
     {"Bass oct", -1, 1, 0},   {"Glide", 0, 100, 20},    {"Fifth", 0, 100, 35},
     {"City", 0, 100, 5},      {"Rain", 0, 100, 20},
-    {"Machine", 0, 100, 10},  {"Voice", 0, 2, 0},     {"Keys", 0, 3, 0},
+    {"Machine", 0, 100, 10},  {"Voice", 0, 2, 0},     {"Chimes", 0, 3, 0},
     {"Style", 0, 4, 0},        {"Celesta", 0, 100, 50},
 };
 const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PARAMS[i] : &PARAMS[0]; }
@@ -61,14 +61,14 @@ static const struct {
     const char *name;
     int8_t v[P_NPARAMS];
 } PIECES[EN_NPIECES] = {
-    {"Los Angeles", {60, 60, 55, 35, 70, 35, 12, 0, 45, 3, 65, 82, 40, 50, 70, 50, 0, 1, 72, 2, 5, 0, 6, 0, 0, 0, 20, 35, 25, 1, 1, 2, 50}},
-    {"Off-World",   {40, 80, 15, 35, 30, 25, 30, 0, 65, 4, 80, 92, 22, 70, 8, 35, 0, 1, 60, 0, 5, -1, 1, 0, 0, 0, 15, 0, 0, 0, 0, 0, 50}},
-    {"Replicant",   {52, 55, 55, 35, 35, 40, 30, 0, 30, 0, 60, 75, 68, 30, 30, 55, 0, 1, 96, 9, 1, 0, 5, 0, 0, 45, 20, 40, 0, 0, 2, 0, 50}},
-    {"Implants",    {45, 30, 55, 35, 20, 5, 8, 0, 40, 3, 70, 85, 35, 65, 30, 70, 0, 1, 64, 7, 5, 0, 3, 0, 0, 45, 75, 30, 30, 0, 0, 0, 50}},
-    {"Tears",       {55, 72, 40, 25, 22, 15, 0, 0, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 4, 0, 25, 0, 0, 40, 0, 2, 3, 1, 50}},
-    {"Orion",       {55, 55, 60, 45, 35, 60, 15, 0, 45, 3, 70, 88, 38, 60, 30, 95, 0, 1, 52, 1, 2, 0, 0, -1, 0, 55, 10, 35, 25, 0, 0, 0, 50}},
-    {"Grain",       {65, 25, 40, 0, 20, 0, 0, 0, 25, 3, 60, 80, 30, 50, 30, 30, 0, 1, 72, 2, 1, 0, 2, -1, 0, 0, 0, 0, 0, 2, 3, 3, 70}},
-    {"End Titles",  {60, 40, 45, 25, 25, 0, 0, 0, 20, 4, 80, 95, 30, 90, 30, 40, 0, 1, 64, 2, 5, 0, 4, -1, 0, 0, 0, 0, 0, 2, 3, 4, 70}},
+    {"Los Angeles", {60, 60, 55, 35, 70, 35, 12, 60, 45, 3, 65, 82, 40, 50, 70, 50, 0, 1, 72, 2, 5, 0, 6, 0, 0, 0, 20, 35, 25, 1, 1, 2, 50}},
+    {"Off-World",   {40, 80, 15, 35, 30, 25, 30, 80, 65, 4, 80, 92, 22, 70, 8, 35, 0, 1, 60, 0, 5, -1, 1, 0, 0, 0, 15, 0, 0, 0, 0, 0, 50}},
+    {"Replicant",   {52, 55, 55, 35, 35, 40, 30, 55, 30, 0, 60, 75, 68, 30, 30, 55, 0, 1, 96, 9, 1, 0, 5, 0, 0, 45, 20, 40, 0, 0, 2, 0, 50}},
+    {"Implants",    {45, 30, 55, 35, 20, 5, 8, 30, 40, 3, 70, 85, 35, 65, 30, 70, 0, 1, 64, 7, 5, 0, 3, 0, 0, 45, 75, 30, 30, 0, 0, 0, 50}},
+    {"Tears",       {55, 72, 40, 25, 22, 15, 0, 72, 15, 3, 66, 82, 34, 75, 42, 25, 0, 1, 52, 2, 3, 0, 4, 0, 25, 0, 0, 40, 0, 2, 3, 1, 50}},
+    {"Orion",       {55, 55, 60, 45, 35, 60, 15, 55, 45, 3, 70, 88, 38, 60, 30, 95, 0, 1, 52, 1, 2, 0, 0, -1, 0, 55, 10, 35, 25, 0, 0, 0, 50}},
+    {"Grain",       {65, 25, 40, 0, 20, 0, 0, 25, 25, 3, 60, 80, 30, 50, 30, 30, 0, 1, 72, 2, 1, 0, 2, -1, 0, 0, 0, 0, 0, 2, 1, 3, 70}},
+    {"End Titles",  {55, 40, 45, 25, 25, 0, 0, 40, 20, 4, 74, 95, 30, 90, 30, 40, 0, 1, 64, 2, 5, 0, 4, -1, 0, 0, 0, 0, 0, 2, 1, 4, 70}},
 };
 
 const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }
@@ -327,6 +327,9 @@ volatile uint16_t en_next_mask;
 volatile uint8_t en_next_on;
 volatile uint8_t en_chord[EN_NPAD], en_chord_root, en_chord_n;
 volatile uint16_t en_form;
+volatile uint8_t en_next_ok, en_next_pc[5], en_next_n, en_lead_note, en_bass_note;   /* (UI) the whole coming chord, and who sings what */
+volatile uint16_t en_next_form, en_next_all, en_drone_mask;
+volatile float en_left_s, en_drone_lvl, en_keys_gate;
 volatile float en_drift, en_pad_level, en_bass_level;
 volatile uint8_t en_loop_pos[EN_NLOOP];
 volatile int8_t en_loop_note[EN_NLOOP][EN_LOOP_MAX];
@@ -827,7 +830,7 @@ typedef struct {
     uint8_t on, note, loop;
 } bell_t;
 static bell_t bell[NBELL];
-static float bell_vol, btone;
+static float bell_vol, chime_vol, btone;
 static float cel_vol = 1.0f;
 #define CEL_REF 0.52f                           /* the celesta at 50: as loud as under Tears' lead level */
 static int8_t loop_note[EN_NLOOP][EN_LOOP_MAX];
@@ -1250,6 +1253,7 @@ static void next_forget(void)                   /* the chord or the scale moved:
 {
     next_deg = -1;
     next_known = next_bar = 0;
+    en_next_ok = 0;
     en_next_mask = 0;
     en_next_on = 0;
 }
@@ -1448,6 +1452,8 @@ static uint16_t next_tones(void)                /* the tones of the coming chord
     if (hymn_on()) {
         now = written_mask(hstate);
         then = written_mask(form_next());
+        en_next_form = (uint16_t)((form_next() + 1) * 16 + par[P_ROOT]);
+        en_next_n = 0;
     } else {
         int keep[5], k_n = chord_nt, k_deg = deg, k_colour = colour, i;
         for (i = 0; i < 5; i++)
@@ -1460,11 +1466,17 @@ static uint16_t next_tones(void)                /* the tones of the coming chord
         chord_colour();
         then = pcs_mask(chord_pcs, chord_nt);
         for (i = 0; i < 5; i++)
+            en_next_pc[i] = (uint8_t)chord_pcs[i];
+        en_next_n = (uint8_t)chord_nt;
+        en_next_form = 0;
+        for (i = 0; i < 5; i++)
             chord_pcs[i] = keep[i];
         chord_nt = k_n;
         deg = k_deg;
         colour = k_colour;
     }
+    en_next_all = then;
+    en_next_ok = 1;
     return (uint16_t)(then & ~now);
 }
 
@@ -1510,8 +1522,7 @@ static void chord_change(void)
     }
     /* the bass mostly walks with the chords; now and then it stays on the key's root: a pedal */
     bass_to(frand() < 0.2f ? par[P_ROOT] : chord_pcs[0]);
-    if (par[P_HITS] && frand() < 0.35f && boom_gap <= 0)
-        boom.wait = 1;
+    /* (the booms are off: they had no knob and no scene used them) */
     /* Evolve: the bass sometimes sits a chord out, more often when the arc is sparse */
     bass.rest = frand() < evolve * 0.3f + 0.25f * fm_maxf(-arcm, 0.0f);
     drift_reset();
@@ -2169,10 +2180,9 @@ static void weather_bar(void)                   /* a bar: perhaps a stroke, perh
         boom_gap--;
         return;
     }
-    if (boom.wait > 0 || frand() < (float)par[P_HITS] * 0.0032f) {
+    if (boom.wait > 0 || frand() < 0.0f) {
         boom.wait = 0;
-        if (!par[P_HITS])
-            return;
+        return;
         boom_fire(0.65f + 0.35f * frand());
         boom_gap = 3;
         if (frand() < 0.3f) {
@@ -2465,6 +2475,7 @@ static void apply(int p, int v)
     switch (p) {
     case P_PAD: pad_vol = (float)(v * v) * 0.0001f; break;
     case P_BELLS: bell_vol = (float)(v * v) * 0.0001f; break;
+    case P_CHIMEVOL: chime_vol = (float)(v * v) * 0.0001f; break;
     case P_CELVOL: cel_vol = (float)(v * v) * 0.0004f; break;     /* 50: 1, 100: 4 (+12 dB) */
     case P_BASS: bass_vol = (float)(v * v) * 0.0001f; break;
     case P_PULSE: pulse_vol = (float)(v * v) * 0.0001f; break;
@@ -3537,7 +3548,7 @@ EN_RAM static void bell_run(bell_t *v, uint32_t j, uint32_t n, float g)
 static void render_bells(uint32_t n)
 {
     int i;
-    const float g = bell_vol * 0.44f * (space_on() ? sp[SP_BELLS] : 1.0f);
+    const float g = chime_vol * 0.44f * (space_on() ? sp[SP_BELLS] : 1.0f);
     for (i = 0; i < NBELL; i++) {
         bell_t *v = &bell[i];
         uint32_t j = 0;
@@ -4596,6 +4607,24 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
     rev_in_gain += ((en_frozen ? 0.0f : 1.0f) - rev_in_gain) * 0.01f;
     if (en_playing)
         bar_clock += (float)n;
+    if (en_playing && !en_frozen && nsteps && !en_next_ok && drift_total > 0.0f)
+        (void)next_tones();                     /* (UI) the coming chord is chosen early: the screen names it */
+    en_left_s = drift_total > 0.0f ? fm_maxf(drift_left, 0.0f) * (1.0f / EN_SR) : 0.0f;
+    en_lead_note = lead.gate ? lead.midi_note : 0;
+    en_bass_note = bass.rest ? 0 : bass.midi_note;
+    en_keys_gate = space_on() ? sp[SP_BELLS] : 1.0f;     /* (UI) End Titles: the keys only in the middle of the arc */
+    if (space_on() && sdr[sdr_cur].lvl > 0.0f) {
+        const int dpc = ((int)sdr[sdr_cur].note) % 12;
+        en_drone_mask = (uint16_t)((1u << dpc) | (1u << ((dpc + 7) % 12)) | (sp[SP_UP] > 0.05f ? 1u << ((dpc + 2) % 12) : 0u));
+        en_drone_lvl = sdr[sdr_cur].lvl * (0.3f + 0.7f * sp[SP_ROOT]);
+    } else if (grain_on() && drone.lvl > 0.0f) {
+        const int dpc = ((int)drone.note) % 12;
+        en_drone_mask = (uint16_t)((1u << dpc) | (1u << ((dpc + 7) % 12)));
+        en_drone_lvl = drone.lvl;
+    } else {
+        en_drone_mask = 0;
+        en_drone_lvl = 0.0f;
+    }
     if (en_playing && !en_frozen && (change_pending || next_bar) && ((sixteenth - 1u) & 15u) >= next_from) {
         if (!next_known) {
             next_new = next_tones();

@@ -35,17 +35,17 @@ input[type="checkbox"] { accent-color: var(--river-2); }
 #right { flex: 1 1 340px; }
 /* the pieces as an album's tracks, listed beside the garden display */
 #stage { display: flex; gap: 14px; align-items: flex-start; }
-#tracks { flex: 0 0 auto; }
-#tracks .cap { text-transform: uppercase; letter-spacing: .06em; font-size: 13px; margin: 0 0 4px; }
-#tracks button { display: flex; align-items: baseline; gap: .6em; width: 100%; white-space: nowrap;
-  background: none; border: 0; border-bottom: 1px solid var(--green-3); padding: 5px 4px; margin: 0; text-align: left; }
-#tracks button:first-of-type { border-top: 1px solid var(--green-3); }
-#tracks .num { color: var(--river-2); font-variant-numeric: tabular-nums; min-width: 1.1em; }
-#tracks button:hover { background: var(--green-1); }
-#tracks button[aria-current="true"] { background: var(--river); }
-#tracks button[aria-current="true"] .num { color: var(--ink); }
+#tracks { flex: 0 0 auto; align-self: flex-start; box-sizing: border-box; background: radial-gradient(circle at 50% 50%, #ecc078 0 1px, #b9803c 2px, #5b3b1c 3.4px, transparent 3.6px) 5px 5px / 8px 8px no-repeat, radial-gradient(circle at 50% 50%, #ecc078 0 1px, #b9803c 2px, #5b3b1c 3.4px, transparent 3.6px) calc(100% - 5px) 5px / 8px 8px no-repeat, radial-gradient(circle at 50% 50%, #ecc078 0 1px, #b9803c 2px, #5b3b1c 3.4px, transparent 3.6px) 5px calc(100% - 5px) / 8px 8px no-repeat, radial-gradient(circle at 50% 50%, #ecc078 0 1px, #b9803c 2px, #5b3b1c 3.4px, transparent 3.6px) calc(100% - 5px) calc(100% - 5px) / 8px 8px no-repeat, linear-gradient(#0b111b, #070a10); background-origin: border-box; border: 2px solid #b9803c;
+  border-radius: 10px; padding: 8px 8px 8px; box-shadow: inset 0 0 0 2px #080b12, inset 0 0 0 3px #5b3b1c; }
+#tracks .cap { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; font-weight: 600; color: #b9803c; margin: 0 0 6px 4px; }
+#tracks button { display: flex; align-items: baseline; gap: .6em; width: 100%; white-space: nowrap; box-sizing: border-box;
+  background: #0c121c; border: 1px solid #5b3b1c; border-radius: 6px; padding: 6px 8px; margin: 0 0 5px; text-align: left; }
+#tracks .num { color: #b9803c; font-variant-numeric: tabular-nums; min-width: 1.1em; font-weight: 600; }
+#tracks button:hover { background: var(--green-1); border-color: #b9803c; }
+#tracks button[aria-current="true"] { background: #3a2210; border-color: #ffa83a; box-shadow: 0 0 8px rgba(255,168,58,.45); color: #ffd9a0; }
+#tracks button[aria-current="true"] .num { color: #ffa83a; }
 #display { flex: 1 1 0; min-width: 0; }
-canvas { display: block; width: 100%; aspect-ratio: 1 / 1.1; cursor: pointer; touch-action: manipulation; }
+canvas { display: block; width: 100%; aspect-ratio: 1 / 1.5; cursor: pointer; touch-action: manipulation; }
 #msg { min-height: 1.4em; margin: 2px 0; }
 /* the keyboard: the FM-1's 27 keys, F3 to G5 */
 #play-box .bar { margin: 2px 0 6px; }
@@ -59,14 +59,27 @@ canvas { display: block; width: 100%; aspect-ratio: 1 / 1.1; cursor: pointer; to
 #piano button.white.next, #piano button.black.next { background: #38d8d0; color: #080b12; }
 #piano button.snd { background: #ff8a30; color: #080b12; }
 #piano button.down { background: #38d8d0; color: #080b12; }
-#keyState { font-size: 13px; }
+#keys:disabled { color: #6b6558; border-color: #4a463c; }
+#keyState { font-size: 13px; white-space: nowrap; min-width: 12.5em; min-height: 1.4em; }   /* the line is always there, so the keyboard stays put */
 tr.off { opacity: .35; }
 tr.off input { filter: grayscale(1); cursor: not-allowed; }
-fieldset { border: 1px solid var(--ink); margin: 0 0 10px; padding: 4px 10px 8px; }
-legend { text-transform: uppercase; padding: 0 4px; }
+fieldset { margin: 0 0 10px; }
+fieldset { background: radial-gradient(circle at 50% 50%, #ecc078 0 1px, #b9803c 2px, #5b3b1c 3.4px, transparent 3.6px) 5px 5px / 8px 8px no-repeat, radial-gradient(circle at 50% 50%, #ecc078 0 1px, #b9803c 2px, #5b3b1c 3.4px, transparent 3.6px) calc(100% - 5px) 5px / 8px 8px no-repeat, radial-gradient(circle at 50% 50%, #ecc078 0 1px, #b9803c 2px, #5b3b1c 3.4px, transparent 3.6px) 5px calc(100% - 5px) / 8px 8px no-repeat, radial-gradient(circle at 50% 50%, #ecc078 0 1px, #b9803c 2px, #5b3b1c 3.4px, transparent 3.6px) calc(100% - 5px) calc(100% - 5px) / 8px 8px no-repeat, linear-gradient(#0b111b, #070a10); background-origin: border-box; border: 2px solid #b9803c; border-radius: 10px; padding: 6px 12px 10px;
+  box-shadow: inset 0 0 0 2px #080b12, inset 0 0 0 3px #5b3b1c; }
+fieldset legend { color: #b9803c; font-size: 12px; font-weight: 600; letter-spacing: .14em; padding: 0 6px; }
+#play-box button, #play-box select { background: #0c121c; border: 1px solid #5b3b1c; border-radius: 6px; }
+#play-box button:hover { border-color: #b9803c; }
+#play-box label { color: #b9803c; text-transform: uppercase; letter-spacing: .1em; font-size: 12px; }
+td.n, #right td:first-child { color: var(--ink); }
+td.v { color: var(--ink); font-variant-numeric: tabular-nums; }
+#right input[type="range"] { filter: saturate(.85); }
+#right fieldset button, #right fieldset select { background: #0c121c; border: 1px solid #5b3b1c; border-radius: 6px; }
+#right fieldset { padding: 8px 14px 10px; background: linear-gradient(#0b111b, #070a10); }
+#keyHelp { color: #c9b27c; }
+legend { text-transform: uppercase; }
 table { width: 100%; border-collapse: collapse; }
 td { padding: 3px 0; vertical-align: middle; }
-td.n { width: 6.5em; }
+td.n { width: 7.8em; }
 td.v { width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
 #scale button { width: 2.6em; padding: 2px 0; margin: 1px; background: var(--panel); }
 #scale button[aria-pressed="true"] { background: var(--green-3); }
@@ -96,7 +109,7 @@ details summary { cursor: pointer; margin: 6px 0 4px; }
   <button id="next">Next chord</button>
   <label for="colour">Pad</label> <select id="colour"><option value="0">Brass</option><option value="1">Pad</option><option value="2">Strings</option><option value="3">Choir</option><option value="4">Velvet</option><option value="5">Hollow</option><option value="6">Iron</option></select>
   <label for="voice">Lead</label> <select id="voice"><option value="0">Synth</option><option value="1">Sax</option><option value="2">Ribbon</option></select>
-  <label for="keys">Keys</label> <select id="keys"><option value="0">Crisp</option><option value="1">Soft</option><option value="2">Glass</option><option value="3">Celesta</option></select>
+  <label for="keys">Chimes</label> <select id="keys"><option value="0">Crisp</option><option value="1">Soft</option><option value="2">Glass</option><option value="3">Celesta</option></select>
   <span role="group" aria-labelledby="octName">
     <span id="octName">Lead octave</span> <button id="octDn" aria-label="Lead an octave down">&minus;</button>
     <span id="octVal">0</span> <button id="octUp" aria-label="Lead an octave up">+</button></span>
@@ -107,7 +120,7 @@ details summary { cursor: pointer; margin: 6px 0 4px; }
     <div id="stage">
       <nav id="tracks" aria-label="Scenes"><p class="cap" aria-hidden="true">Scenes</p></nav>
       <div id="display">
-        <canvas id="ring" role="img" aria-label="The garden: the scale as a ring of twelve notes, the loops around it, the ambience below."></canvas>
+        <canvas id="ring" role="img" aria-label="The garden: the chord now and next, the scale as a row of keys, the bell loops, the voices and the ambience."></canvas>
         <p id="msg" role="status"></p>
       </div>
     </div>
@@ -119,8 +132,9 @@ details summary { cursor: pointer; margin: 6px 0 4px; }
         <span id="keyState"></span>
       </div>
       <div id="piano" role="group" aria-label="Keyboard, F3 to G5"></div>
-      <p id="keyHelp" style="font-size:13px;margin:6px 0 0">The &ldquo;right&rdquo; notes of the scale light up, so you cannot play anything &ldquo;wrong&rdquo;: a key that does not belong in the scale plays the nearest note that does (choose Free under Notes for all twelve). Just before a chord change, the keys that are new in the coming chord blink. Click or touch the keys, or use the computer keyboard: A S D F G H J K L are white keys from middle C, W E T Y U O P the black ones. Z and X: octave. C: ribbon fall. <strong>You MUST try this:</strong> hold a note, and press C while you hold it.</p>
+      <p id="keyHelp" style="font-size:13px;margin:12px 0 0">Lit keys belong to the scale, so nothing sounds wrong; any other key plays the nearest note that does (Notes: Free allows all twelve). Keys that are new in the coming chord blink. Play with the mouse, by touch or on the computer keyboard: <b>A S D F G H J K L</b> white keys, <b>W E T Y U O P</b> black keys, <b>Z X</b> octave. Try this: hold a note and press <b>C</b> for the ribbon fall.</p>
     </fieldset>
+    <div id="keybox"></div>
   </div>
   <div id="right"></div>
 </div>
@@ -129,7 +143,7 @@ details summary { cursor: pointer; margin: 6px 0 4px; }
 <div id="announce" class="sr" aria-live="polite" aria-atomic="true"></div>
 </main>
 <hr>
-<footer id="foot">Click a note on the ring, or its button under Key, Scale and tuning, to add it to the scale or take it out. Each scene keeps its settings in this browser.
+<footer id="foot">Click a key in the scale display, or its button under Key, Scale and tuning, to add it to the scale or take it out. Each scene keeps its settings in this browser.
   <button id="reset">Reset this scene</button> <label><input type="checkbox" id="awake"> Keep screen on</label><br>
   Inspired by Vangelis. Built on AMB-1 by Charles Vestal (MPL-2.0). The same engine runs on the M-VAVE FM-1.</footer>
 </div>
@@ -137,7 +151,7 @@ details summary { cursor: pointer; margin: 6px 0 4px; }
 <script>
 "use strict";
 // ------------------------------------------------------------------ the engine's names (amb.h)
-const P = { PAD: 0, BELLS: 1, BASS: 2, PULSE: 3, DENSITY: 4, EVOLVE: 5, DRIFT: 6, HITS: 7, ECHO: 8, ETIME: 9, REVERB: 10, SIZE: 11,
+const P = { PAD: 0, BELLS: 1, BASS: 2, PULSE: 3, DENSITY: 4, EVOLVE: 5, DRIFT: 6, CHIMEVOL: 7, ECHO: 8, ETIME: 9, REVERB: 10, SIZE: 11,
             BRIGHT: 12, SWELL: 13, BTONE: 14, MOTION: 15, TUNE: 16, MIDI: 17, TEMPO: 18, ROOT: 19, MODE: 20, BOCT: 21, PADTONE: 22,
             BASSOCT: 23, GLIDE: 24, FIFTH: 25, SWING: 26, HATS: 27, MACHINE: 28, LEADVOICE: 29, KEYS: 30, STYLE: 31, CELVOL: 32 };
 const ST_KEY = 32 + 4 * 29;                     // amb_api.c: the player's note, the mask, the state
@@ -147,15 +161,16 @@ const STORE = "vang-app-10";
 const GROUPS = [
   ["Movement", [[P.EVOLVE, "Evolve"], [P.MOTION, "Motion"], [P.DRIFT, "Drift"]]],
   ["Pad", [[P.PAD, "Level"], [P.SWELL, "Swell"], [P.BRIGHT, "Bright"]]],
-  ["Lead and keys", [[P.BELLS, "Level"], [P.DENSITY, "Density"], [P.BTONE, "Tone"], [P.CELVOL, "Celesta"]]],
+  ["Lead", [[P.BELLS, "Level"], [P.DENSITY, "Density"], [P.BTONE, "Tone"]]],
+  ["Chimes", [[P.CHIMEVOL, "Level"], [P.CELVOL, "Celesta"]]],
   ["Bass", [[P.BASS, "Level"], [P.BASSOCT, "Octave"], [P.GLIDE, "Glide"], [P.FIFTH, "Fifth"]]],
   ["Ambience", [[P.PULSE, "Level"], [P.SWING, "City"], [P.MACHINE, "Machine"], [P.HATS, "Rain"]]],
   ["Space", [[P.ECHO, "Echo"], [P.ETIME, "Echo time"], [P.REVERB, "Reverb"], [P.SIZE, "Size"]]],
 ];
 const TIP = { [P.DENSITY]: "how many notes and phrases", [P.EVOLVE]: "how often things change and rest", [P.DRIFT]: "how long a chord lasts",
-              [P.HITS]: "how often a distant drum sounds", [P.ECHO]: "tape echo send", [P.ETIME]: "tape loop length", [P.REVERB]: "plate send",
+              [P.CHIMEVOL]: "the chimes' own level, apart from the lead's", [P.ECHO]: "tape echo send", [P.ETIME]: "tape loop length", [P.REVERB]: "plate send",
               [P.SIZE]: "plate decay, echo feedback", [P.BRIGHT]: "pad filter", [P.SWELL]: "breath length",
-              [P.BTONE]: "round to metallic", [P.CELVOL]: "the celesta alone (with Keys: Celesta); in Grain and End Titles, the drone", [P.MOTION]: "how far it drifts and swells", [P.BASSOCT]: "the bass an octave down or up",
+              [P.BTONE]: "round to metallic", [P.CELVOL]: "the celesta alone (with Chimes: Celesta); in Grain and End Titles, the drone", [P.MOTION]: "how far it drifts and swells", [P.BASSOCT]: "the bass an octave down or up",
               [P.GLIDE]: "how slowly the bass slides to its note", [P.FIFTH]: "how often the bass leans on the fifth",
               [P.SWING]: "traffic, a passing train, craft, a far horn, glassy swells",
               [P.MACHINE]: "a machine that visits every few minutes", [P.HATS]: "rain and single drops" };
@@ -232,6 +247,10 @@ function loadStore() {
       if (s.slots.length === 8) s.slots[7] = s.slots[7] && s.slots[7].par[31] === 4 ? s.slots[7] : recipe(7);
       s.set = 4;
     }
+    if (s && s.slots && s.set === 4) {   // kept before the chimes had a level of their own: as loud as the lead was
+      s.slots.forEach((x) => { if (x && x.par && x.par.length > 7) x.par[7] = x.par[1]; });
+      s.set = 5;
+    }
     if (s && s.slots && s.slots.length === W.app_npieces() && s.slots.every((x) => x.par.length <= W.app_nparams())) {
       s.slots.forEach((x, i) => {      // kept before the bass and the pulse had their own settings: those from the recipe
         const r = recipe(i).par;
@@ -240,7 +259,7 @@ function loadStore() {
       return s;
     }
   } catch { /* none, or unreadable: the recipes */ }
-  return { piece: 0, slots: Array.from({ length: W.app_npieces() }, (_, i) => recipe(i)), tune: 0, gain: 2400, awake: false, set: 4 };
+  return { piece: 0, slots: Array.from({ length: W.app_npieces() }, (_, i) => recipe(i)), tune: 0, gain: 2400, awake: false, set: 5 };
 }
 let saveT = 0;
 function save() {
@@ -359,7 +378,7 @@ function watch() {
   const words = sayChord(name);
   if (words === heard.chord) return;
   heard.chord = words;
-  $("ring").setAttribute("aria-label", `The garden: the chord ${words}, in ${spokenKey()}. The scale as a ring of twelve notes, the loops around it, the ambience below.`);
+  $("ring").setAttribute("aria-label", `The garden: the chord ${words}, in ${spokenKey()}. The scale as a row of keys, the bell loops, the voices and the ambience below.`);
   clearTimeout(chordT);                                     // at most a chord every 4 s
   chordT = setTimeout(hear, Math.max(0, 4000 - (performance.now() - chordAt)));
 }
@@ -458,7 +477,7 @@ function rangeRow(p, label) {
   if (p === P.CELVOL && par(P.STYLE) < 3 && par(P.KEYS) !== 3) {   // greyed: nothing to do until Keys is Celesta (in Grain and End Titles it is the drone)
     input.disabled = true;
     tr.className = "off";
-    tr.title = "Choose Keys: Celesta to use this";
+    tr.title = "Choose Chimes: Celesta to use this";
     input.setAttribute("aria-description", tr.title);
   }
   input.setAttribute("aria-valuetext", ptext(p, par(p)));
@@ -531,7 +550,9 @@ function build() {
   t.appendChild(vr);
   fs.appendChild(t);
   fs.appendChild(more);
-  right.appendChild(fs);
+  const host = $("keybox");
+  host.innerHTML = "";
+  host.appendChild(fs);
 }
 const keyLine = () => `${note(par(P.ROOT))} ${modeName()}, ${par(P.TEMPO)} bpm`;
 const spokenKey = () => `${sayNote(note(par(P.ROOT)))} ${MODE_WORDS[modeName()] || modeName()}, ${par(P.TEMPO)} beats a minute`;
@@ -555,7 +576,7 @@ function refresh() {
   $("keyLine").textContent = keyLine();
   $("colour").value = par(P.PADTONE);
   $("voice").value = par(P.LEADVOICE);
-  $("keys").value = par(P.KEYS);
+  if (!keysSb) $("keys").value = par(P.KEYS);
   $("octVal").textContent = ptext(P.BOCT, par(P.BOCT));
   $("reset").textContent = `Reset ${pieceName(S.piece)}`;
   delete $("reset").dataset.armed;
@@ -566,68 +587,229 @@ function refresh() {
 // ------------------------------------------------------------------ the ring, in the city's colours
 let state = null, drumPat = [0, 0, 0], dirty = true;
 const cv = $("ring"), g = cv.getContext("2d");
-const C = { paper: "#080b12", g1: "#1c2a3e", g2: "#21465a", g3: "#96511f", river: "#2ba9a6", river2: "#8cfff6", ink: "#f8e0ac" };
+const C = { paper: "#080b12", panel: "#0c121c", panel2: "#111a28", brass: "#b9803c", brassD: "#5b3b1c", brassL: "#ecc078",
+            amber: "#ffa83a", amberD: "#8a4a1e", ink: "#f8e0ac", teal: "#38d8d0", tealD: "#1b5f5c", grid: "#1b2838", key: "#e4cf9c", off: "#252b36" };
 const FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+const MONO = '"SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace';
 let geom = null;
+const keyHit = [];                                         // the scale keyboard's rectangles, for the click
 function size() {
   const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
   cv.width = Math.round(r.width * d);
   cv.height = Math.round(r.height * d);
-  geom = { d, w: cv.width, h: cv.height, cx: cv.width / 2, cy: cv.width / 2, R: cv.width * 0.47 };
+  geom = { d, w: cv.width, h: cv.height, u: cv.width / 100 };
+  $("tracks").style.height = r.height + "px";        // the scene plate is as tall as the console
   dirty = true;
 }
-const at = (r, i, n) => { const a = (i / n) * Math.PI * 2; return [geom.cx + Math.sin(a) * r, geom.cy - Math.cos(a) * r]; };
-function disc(x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
-function ring(x, y, r, c, lw) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); }
+let keysSb = false;                                         // End Titles, before the keys come in: the menu shows only a grey "No signal"
+const KEYS_HTML = $("keys").innerHTML;
+function keysStandby(on) {
+  if (on === keysSb) return;
+  keysSb = on;
+  const k = $("keys");
+  if (on) { k.innerHTML = "<option>No signal</option>"; k.disabled = true; }
+  else { k.innerHTML = KEYS_HTML; k.disabled = false; k.value = par(P.KEYS); }
+}
+const ST_X = ST_KEY + 6;                                   // amb_api.c: the coming chord, the time left, who sings what
+function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function text(s, x, y, px, col, align, mono, bold) {
+  g.font = `${bold ? "600 " : ""}${px}px ${mono ? MONO : FONT}`; g.fillStyle = col; g.textAlign = align || "left"; g.textBaseline = "middle";
+  g.fillText(s, x, y);
+}
+function caps(s, x, y, u, col, align) {                    // an engraved plate label
+  if ("letterSpacing" in g) g.letterSpacing = `${(0.35 * u).toFixed(1)}px`;
+  text(s.toUpperCase(), x, y, 3.0 * u, col || C.brass, align, false, true);
+  if ("letterSpacing" in g) g.letterSpacing = "0px";
+}
+function rivet(x, y, r) {
+  const k = g.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+  k.addColorStop(0, C.brassL); k.addColorStop(1, C.brassD);
+  g.fillStyle = k; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+}
+function section(title, y0, y1, u, right) {                // a brass-edged plate with its engraved title
+  g.strokeStyle = C.brassD; g.lineWidth = 0.35 * u; rrect(3 * u, y0 * u, 94 * u, (y1 - y0) * u, 1.2 * u); g.stroke();
+  g.fillStyle = C.panel; g.fill();
+  caps(title, 6 * u, (y0 + 2.6) * u, u, C.brass);
+  if (right) caps(right, 94 * u, (y0 + 2.6) * u, u, C.brassD, "right");
+}
+function gauge(x, y, w, h, v, col, u) {                    // a level gauge: a slot, a lit part, brass ticks
+  v = Math.max(0, Math.min(1, v || 0));
+  g.fillStyle = C.paper; rrect(x, y, w, h, h / 2); g.fill();
+  if (v > 0.01) { g.fillStyle = col; rrect(x, y, Math.max(h, w * v), h, h / 2); g.fill(); }
+  g.fillStyle = C.brassD;
+  for (let i = 1; i < 10; i++) g.fillRect(x + w * i / 10 - 0.1 * u, y + h * 0.7, 0.2 * u, h * 0.3);
+}
+function chip(s, x, y, w, h, lit, u, on) {                 // a note name on a small plate, lit when it sounds
+  g.fillStyle = lit > 0.05 ? on : C.panel2; g.globalAlpha = lit > 0.05 ? 0.25 + 0.75 * Math.min(1, lit) : 1;
+  rrect(x, y, w, h, 0.8 * u); g.fill(); g.globalAlpha = 1;
+  g.strokeStyle = lit > 0.05 ? on : C.brassD; g.lineWidth = 0.3 * u; rrect(x, y, w, h, 0.8 * u); g.stroke();
+  text(s, x + w / 2, y + h / 2 + 0.1 * u, 3.2 * u, lit > 0.05 ? C.paper : C.brassD, "center", false, true);
+}
+const mname = (m) => note(((Math.round(m) % 12) + 12) % 12);
 function draw() {
   if (!geom || !W) return;
-  const { cx, cy, R, w, h, d } = geom, st = state;
+  const { w, h, u } = geom, st = state;
   g.clearRect(0, 0, w, h);
+  keyHit.length = 0;
   const on = st ? st[0] > 0 : false, fr = st ? st[1] > 0 : false;
-  // the way to the next chord: a river round the outside
-  ring(cx, cy, R * 0.985, C.g1, 2 * d);
-  if (st && !fr && st[12] > 0) {
-    g.strokeStyle = C.river2; g.lineWidth = 2 * d;
-    g.beginPath(); g.arc(cx, cy, R * 0.985, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * st[12]); g.stroke();
-  }
-  if (fr) ring(cx, cy, R * 0.94, C.river, 3 * d);
-  // the four bell loops: steps, notes, playheads
-  const LR = [0.56, 0.665, 0.77, 0.875];
-  for (let l = 0; l < NLOOP; l++) {
-    const len = W.app_loop_len(l), r = R * LR[l], pos = st ? st[17 + l] : -1, glow = st ? st[21 + l] : 0;
-    for (let s = 0; s < len; s++) {
-      const [x, y] = at(r, s, len), has = st ? st[32 + l * LOOP_MAX + s] >= 0 : false;
-      if (has) disc(x, y, R * 0.02, s === pos && on && glow > 0.2 ? C.river2 : C.river);
-      else disc(x, y, R * 0.006, C.g3);
-    }
-    if (on && pos >= 0) { const [x, y] = at(r, pos, len); ring(x, y, R * 0.03, C.ink, 1 * d); }
-  }
-  // the scale: twelve notes, C at the top; in the scale green, the chord deep green, the root circled
-  const ap = poolAbs(), root = par(P.ROOT);
-  let chord = 0;
-  if (st) for (let i = 0; i < 4; i++) chord |= 1 << (st[4 + i] % 12);
-  g.textAlign = "center"; g.textBaseline = "middle";
-  g.font = `${Math.round(R * 0.05)}px ${FONT}`;
-  for (let i = 0; i < 12; i++) {
-    const [x, y] = at(R * 0.38, i, 12), inS = (ap >> i) & 1, ch = (chord >> i) & 1, rr = R * 0.062;
-    if (inS) disc(x, y, rr, ch ? C.g3 : C.g2);
-    if (i === root) ring(x, y, rr + 3 * d, C.ink, 1 * d);
-    else if (!inS) ring(x, y, rr * 0.8, C.g3, 1 * d);
-    g.fillStyle = C.ink;
-    g.fillText(note(i), x, y + 0.5 * d);
-  }
-  // the chord's name in the middle
+  // the case: a brass frame, rivets at the corners
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, "#0b111b"); bg.addColorStop(1, "#070a10");
+  g.fillStyle = bg; rrect(0.4 * u, 0.4 * u, 99.2 * u, h - 0.8 * u, 2 * u); g.fill();
+  g.strokeStyle = C.brass; g.lineWidth = 0.7 * u; g.stroke();
+  g.strokeStyle = C.brassD; g.lineWidth = 0.3 * u; rrect(1.6 * u, 1.6 * u, 96.8 * u, h - 3.2 * u, 1.4 * u); g.stroke();
+  [[2.6, 2.6], [97.4, 2.6], [2.6, h / u - 2.6], [97.4, h / u - 2.6]].forEach(([x, y]) => rivet(x * u, y * u, 0.8 * u));
+
+  // ---- the chord: now, next, and the way between
+  section("Chord", 4, 34, u, fr ? "frozen" : on ? "playing" : "resting");
+  let nowName = "", nextName = "", left = "";
   if (st) {
-    g.fillStyle = C.ink;
-    g.font = `300 ${Math.round(R * 0.13)}px ${FONT}`;
-    g.fillText(cstr(W.app_chord_name(st[2], st[4], st[5], st[6], st[7], st[st.length - 1])), cx, cy);
+    nowName = cstr(W.app_chord_name(st[2], st[4], st[5], st[6], st[7], st[ST_KEY + 3]));
+    if (st[ST_X] > 0) {
+      const f = st[ST_X + 1], n = Math.max(2, st[ST_X + 7]), pc = [];
+      for (let i = 0; i < 5; i++) pc.push(i < n ? st[ST_X + 2 + i] : st[ST_X + 2]);
+      nextName = cstr(W.app_chord_name(pc[0], pc[1], pc[2], pc[3], pc[4], f));
+    }
+    const s = Math.max(0, Math.round(st[ST_X + 8]));
+    left = on && !fr ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "";
   }
-  // below: the ambience: the city and machine, the drops
-  const by = w + (h - w) * 0.45, pr = Math.min(R * 0.1, (h - w) * 0.36);
-  for (let k = 1; k < 3; k++) {
-    const x = w / 2 + (k - 1.5) * pr * 2.8, glow = st ? Math.min(1, st[28 + k]) : 0;
-    disc(x, by, R * 0.01, C.g3);
-    if (glow > 0.02) disc(x, by, pr * (0.15 + 0.7 * glow), C.g3);
+  g.save(); g.shadowColor = C.amber; g.shadowBlur = 2.4 * u;
+  text(nowName || "—", 50 * u, 16.5 * u, 11 * u, C.ink, "center");
+  g.restore();
+  caps("now", 7 * u, 12.5 * u, u, C.brass);
+  caps("next", 7 * u, 26.5 * u, u, C.teal);
+  text(nextName || (on ? "…" : "—"), 22 * u, 26.5 * u, 4.6 * u, nextName ? C.teal : C.tealD, "left", false, true);
+  text(left, 93 * u, 26.5 * u, 4.2 * u, C.amber, "right", true);
+  {   // the way to the next chord: a gauge in segments, the last stretch in teal when the keys begin to blink
+    const x = 7 * u, y = 30 * u, ww = 86 * u, hh = 1.7 * u, p = st && !fr ? Math.max(0, Math.min(1, st[12])) : 0;
+    const warn = st && st[ST_KEY + 4] > 0;
+    g.fillStyle = C.paper; rrect(x, y, ww, hh, hh / 2); g.fill();
+    if (p > 0.005) { g.fillStyle = warn ? C.teal : C.amber; rrect(x, y, Math.max(hh, ww * p), hh, hh / 2); g.fill(); }
+    g.fillStyle = C.brassD;
+    for (let i = 1; i < 20; i++) g.fillRect(x + ww * i / 20 - 0.1 * u, y + hh * (i % 5 ? 0.7 : 0.35), 0.2 * u, hh * (i % 5 ? 0.3 : 0.65));
+  }
+
+  // ---- the scale: one octave of keys; click a key to add it to the scale or take it out
+  section("Scale", 36, 62, u, "click a key");
+  {
+    const ap = poolAbs(), root = par(P.ROOT);
+    let chord = 0, next = 0, newer = st ? st[ST_KEY + 4] : 0;
+    if (st) for (let i = 0; i < 4; i++) chord |= 1 << (st[4 + i] % 12);
+    if (st && st[ST_X] > 0) next = st[ST_X + 13];
+    const dr = st ? st[ST_X + 11] : 0, WP = [0, 2, 4, 5, 7, 9, 11], x0 = 7 * u, kw = 86 * u / 7, y0 = 41 * u, kh = 17 * u;
+    const draw1 = (pc, x, y, kw1, kh1, black) => {
+      const inS = (ap >> pc) & 1, ch = (chord >> pc) & 1, nx = (next >> pc) & 1, blink = (newer >> pc) & 1 && st[ST_KEY + 5];
+      g.fillStyle = !inS ? (black ? "#0a0e15" : C.off) : ch ? C.amber : black ? "#33506a" : C.key;
+      rrect(x, y, kw1, kh1, 0.7 * u); g.fill();
+      g.strokeStyle = nx ? C.teal : C.brassD; g.lineWidth = nx ? (blink ? 0.9 : 0.6) * u : 0.25 * u; rrect(x, y, kw1, kh1, 0.7 * u); g.stroke();
+      if (pc === root) { g.fillStyle = C.paper; g.beginPath(); g.arc(x + kw1 / 2, y + kh1 - 3.6 * u, 0.7 * u, 0, Math.PI * 2); g.fill(); }
+      if ((dr >> pc) & 1) { g.fillStyle = C.brassL; g.beginPath(); g.moveTo(x + kw1 / 2, y + 1.2 * u); g.lineTo(x + kw1 / 2 + 0.8 * u, y + 2.2 * u);
+        g.lineTo(x + kw1 / 2, y + 3.2 * u); g.lineTo(x + kw1 / 2 - 0.8 * u, y + 2.2 * u); g.closePath(); g.fill(); }
+      text(note(pc), x + kw1 / 2, y + kh1 - 1.7 * u, (black ? 2.8 : 3.3) * u, !inS ? "#5d6470" : ch ? C.paper : black ? C.ink : "#4a3a1e", "center", false, true);
+      keyHit.push({ x, y, w: kw1, h: kh1, pc, black });
+    };
+    WP.forEach((pc, i) => draw1(pc, x0 + i * kw + 0.2 * u, y0, kw - 0.4 * u, kh, false));
+    [[1, 1], [3, 2], [6, 4], [8, 5], [10, 6]].forEach(([pc, i]) => draw1(pc, x0 + i * kw - 3.3 * u, y0, 6.6 * u, kh * 0.6, true));
+    keyHit.sort((a, b) => (b.black ? 1 : 0) - (a.black ? 1 : 0));   // the black keys are hit first
+    // the key: what the colours mean
+    g.fillStyle = C.amber; g.fillRect(7 * u, 59.4 * u, 1.6 * u, 1.2 * u); text("chord", 9.6 * u, 60 * u, 2.7 * u, C.brass);
+    g.strokeStyle = C.teal; g.lineWidth = 0.5 * u; g.strokeRect(24 * u, 59.4 * u, 1.6 * u, 1.2 * u); text("next chord", 26.6 * u, 60 * u, 2.7 * u, C.brass);
+    g.fillStyle = C.brassL; g.fillRect(48 * u, 59.4 * u, 1.2 * u, 1.2 * u); text("drone", 50.6 * u, 60 * u, 2.7 * u, C.brass);
+    g.fillStyle = C.paper; g.beginPath(); g.arc(65.4 * u, 60 * u, 0.7 * u, 0, Math.PI * 2); g.fill(); g.strokeStyle = C.brassD; g.lineWidth = 0.2 * u; g.stroke();
+    text("root", 67 * u, 60 * u, 2.7 * u, C.brass);
+  }
+
+  // ---- the bells: four loops as steps; the height of a mark is its note; the beam is the player; the first step is marked
+  const KEYC = ["#c46a2a", "#a58650", "#5fb7c4", "#ecc078"], bed = par(P.STYLE) >= 3, k3 = par(P.KEYS) === 3, kc = KEYC[k3 ? 1 : par(P.KEYS)] || C.amberD;   // Celesta keys are soft keys, plus the celesta voice (not in Grain and End Titles)
+  section("Chimes \u00b7 " + (k3 ? (bed ? "Soft" : "Soft + Celesta") : ptext(P.KEYS, par(P.KEYS))), 64, 90, u, "step 1 at the left");
+  const standby = !!st && st[ST_X + 14] < 0.05;            // End Titles: the keys wait for the middle of the arc
+  keysStandby(standby);
+  if (standby) {                                           // no signal: sine waves in a bed of noise, like a dead channel
+    const tt = performance.now() / 1000, fr = Math.floor(tt * 24), hx = (i, k) => { const v = Math.sin(i * 12.9898 + fr * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v) - 0.5; };
+    g.lineWidth = 0.3 * u; g.lineJoin = "round";
+    for (let k = 0; k < 4; k++) {
+      const cy = (70.3 + k * 5.4) * u, amp = (0.8 + 0.2 * Math.sin(tt * 0.9 + k)) * 1.1 * u;
+      g.strokeStyle = k % 2 ? "rgba(56,216,208,0.55)" : "rgba(255,168,58,0.4)"; g.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const a = i / 120, x = (9 + a * 84) * u;
+        const q = hx(i + 500, k + Math.floor(tt * 4) * 3.1);                 // a rare small spike, a few times a second, somewhere on the line
+        const s = Math.sin(a * (7 + 2 * k) + tt * (1.2 + 0.3 * k)) * 0.5 + hx(i, k) * 0.12 + (q > 0.47 ? (q - 0.47) * 55 * (k % 2 ? 1 : -1) : 0);
+        if (i) g.lineTo(x, cy + s * amp); else g.moveTo(x, cy + s * amp);
+      }
+      g.stroke();
+    }
+    g.fillStyle = "rgba(8,11,18,0.62)"; rrect(26 * u, 71.6 * u, 48 * u, 13.2 * u, 1.2 * u); g.fill();
+  } else {
+    let mx = 1;
+    if (st) for (let l = 0; l < NLOOP; l++) for (let s = 0; s < W.app_loop_len(l); s++) mx = Math.max(mx, st[32 + l * LOOP_MAX + s]);
+    for (let l = 0; l < NLOOP; l++) {
+      const len = W.app_loop_len(l), ry = (68 + l * 5.4) * u, rh = 4.6 * u, rx = 9 * u, rw = 84 * u, cw = rw / len;
+      const pos = st ? st[17 + l] : -1, glow = st ? st[21 + l] : 0;
+      g.fillStyle = C.panel2; rrect(rx - 0.8 * u, ry, rw + 1.6 * u, rh, 0.8 * u); g.fill();
+      text(String(l + 1), 5.6 * u, ry + rh / 2, 2.4 * u, C.brassD, "center", true, true);
+      g.fillStyle = C.amber; g.beginPath(); g.moveTo(rx - 1.9 * u, ry + 0.6 * u); g.lineTo(rx - 0.7 * u, ry + rh / 2); g.lineTo(rx - 1.9 * u, ry + rh - 0.6 * u); g.closePath(); g.fill();
+      for (let s = 0; s < len; s++) {
+        const nv = st ? st[32 + l * LOOP_MAX + s] : -1, x = rx + s * cw;
+        if (nv >= 0) {
+          const my = ry + 0.5 * u + (1 - Math.min(1, nv / mx)) * (rh - 2.0 * u), hit = s === pos && on;
+          g.fillStyle = hit ? C.teal : kc; if (hit) { g.save(); g.shadowColor = C.teal; g.shadowBlur = 2 * u; }
+          rrect(x + 0.15 * u, my, Math.max(0.6 * u, cw - 0.3 * u), 1.5 * u, 0.4 * u); g.fill(); if (hit) g.restore();
+        } else { g.fillStyle = C.grid; g.fillRect(x + cw / 2 - 0.25 * u, ry + rh / 2 - 0.25 * u, 0.5 * u, 0.5 * u); }
+      }
+      if (on && pos >= 0) {                                   // the beam over the step that is next to ring / ringing
+        const x = rx + pos * cw + cw / 2;
+        g.fillStyle = glow > 0.2 ? "rgba(56,216,208,0.55)" : "rgba(56,216,208,0.22)"; g.fillRect(x - 0.3 * u, ry, 0.6 * u, rh);
+      }
+    }
+  }
+
+  if (standby) {
+    if ("letterSpacing" in g) g.letterSpacing = `${0.9 * u}px`;
+    text("STANDBY", 50 * u, 75 * u, 4.2 * u, C.amber, "center", false, true);
+    if ("letterSpacing" in g) g.letterSpacing = `${0.6 * u}px`;
+    text("NO SIGNAL", 50 * u, 81.5 * u, 2.8 * u, C.brass, "center");
+    if ("letterSpacing" in g) g.letterSpacing = "0px";
+  }
+
+  // ---- the voices: the pad's four, the lead, the bass and the drone: a level and the notes that sound
+  section("Voices", 92, 122, u);
+  {
+    const rows = [["Pad", 3], ["Lead", 1], ["Bass", 1], ["Drone", 0]];
+    const ampMax = st ? Math.max(0.001, st[8], st[9], st[10], st[11]) : 1;
+    rows.forEach(([nm, _], r) => {
+      const y = (97 + r * 6.3) * u;
+      caps(nm, 7 * u, y + 2 * u, u, C.brass);
+      let lvl = 0, chips = [], col = C.amber;
+      if (st) {
+        if (nm === "Pad") { lvl = st[13]; for (let i = 0; i < 4; i++) chips.push([mname(st[4 + i]), st[8 + i] / ampMax]); }
+        if (nm === "Lead") { const n = st[ST_X + 9]; lvl = n ? 1 : 0; col = C.teal; if (n) chips.push([mname(n), 1]); }
+        if (nm === "Bass") { const n = st[ST_X + 10]; lvl = st[14]; if (n) chips.push([mname(n), 1]); }
+        if (nm === "Drone") { lvl = st[ST_X + 12]; col = C.brassL; for (let pc = 0; pc < 12; pc++) if ((st[ST_X + 11] >> pc) & 1) chips.push([note(pc), 1]); }
+      }
+      gauge(22 * u, y + 0.7 * u, 24 * u, 1.9 * u, nm === "Lead" ? lvl : Math.min(1, lvl), col, u);
+      const seen = new Set(), cw = 6.2 * u;
+      let k = 0;
+      chips.forEach(([s, lit]) => { if (seen.has(s)) return; seen.add(s); chip(s, 50 * u + k * (cw + 0.9 * u), y, cw, 4.6 * u, lit, u, nm === "Lead" ? C.teal : col); k++; });
+      if (!chips.length) { if ("letterSpacing" in g) g.letterSpacing = `${0.3 * u}px`; text(nm === "Lead" ? "LISTENING" : nm === "Drone" ? "STANDBY" : "\u2014", 50 * u, y + 2.3 * u, 2.6 * u, C.brassD); if ("letterSpacing" in g) g.letterSpacing = "0px"; }
+    });
+  }
+
+  // ---- the ambience: three lamps, a bezel each; they glow when the city or the machine sounds, the rain a steady shimmer
+  section("Ambience", 124, 148, u);
+  {
+    const lamps = [["City", st ? Math.min(1, st[29]) : 0, 0, "#7fb4ff"], ["Machine", st ? Math.min(1, st[30]) : 0, 0, C.amber],
+                   ["Rain", on ? 0.35 + 0.25 * Math.sin(performance.now() / 700) : 0, 0, C.teal]];
+    lamps.forEach(([nm, glow, _lv, col], i) => {
+      const cx = (19 + i * 31) * u, cy = 136 * u, R = 5.4 * u;
+      const k = g.createRadialGradient(cx - R * 0.3, cy - R * 0.3, R * 0.2, cx, cy, R * 1.25); k.addColorStop(0, C.brassL); k.addColorStop(1, C.brassD);
+      g.fillStyle = k; g.beginPath(); g.arc(cx, cy, R * 1.2, 0, Math.PI * 2); g.fill();
+      g.fillStyle = C.paper; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
+      if (glow > 0.02) {
+        const lg = g.createRadialGradient(cx, cy, 0, cx, cy, R); lg.addColorStop(0, col); lg.addColorStop(1, "rgba(0,0,0,0)");
+        g.globalAlpha = Math.min(1, 0.25 + glow); g.fillStyle = lg; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+      }
+      caps(nm, cx, 145 * u, u, C.brass, "center");
+    });
   }
 }
 // the playheads move with the music; with reduced motion asked for, the ring is redrawn every 2 s instead
@@ -640,12 +822,8 @@ function tick(t) {
 cv.addEventListener("click", (e) => {
   if (!geom) return;
   const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * geom.d, y = (e.clientY - r.top) * geom.d;
-  let best = -1, bd = geom.R * 0.13;
-  for (let i = 0; i < 12; i++) {
-    const [nx, ny] = at(geom.R * 0.38, i, 12), dist = Math.hypot(nx - x, ny - y);
-    if (dist < bd) { bd = dist; best = i; }
-  }
-  if (best >= 0) toggleNote(best);
+  const k = keyHit.find((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
+  if (k) toggleNote(k.pc);
 });
 
 // ------------------------------------------------------------------ the keyboard: the player's lead

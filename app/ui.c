@@ -21,7 +21,7 @@
 /* the pages; SELECT steps through them in this order. Two pages on one button (ARP, FX): pressed again, the
  * other */
 enum { V_GARDEN, V_PAD, V_BELLS, V_BELLS2, V_BASS, V_PULSE, V_SPACE, V_KEY, V_SETUP, NVIEWS };
-static const char *const VIEW_NAME[NVIEWS] = {"Movement", "Pad", "Lead", "Lead 2", "Bass", "Ambience", "Space", "Key", "Setup"};
+static const char *const VIEW_NAME[NVIEWS] = {"Movement", "Pad", "Lead", "Chimes", "Bass", "Ambience", "Space", "Key", "Setup"};
 static const uint8_t VIEW_BTN[NVIEWS] = {B_HOME, B_ENV, B_ARP, B_ARP, B_LFO, B_FX, B_FX, B_SEQ, B_GLO};
 /* the four knobs of each page: a parameter, or one of these; and what the knob is called there */
 enum { K_LEDS = 100, K_CPU, K_NONE, K_MODE, K_FREE, K_PREV };
@@ -29,23 +29,23 @@ static const uint8_t VIEW_KNOB[NVIEWS][4] = {
     {P_TEMPO, P_EVOLVE, P_MOTION, P_DRIFT},
     {P_PAD, P_SWELL, P_BRIGHT, P_PADTONE},
     {P_BELLS, P_DENSITY, P_BTONE, P_LEADVOICE},
-    {P_KEYS, K_FREE, P_CELVOL, K_PREV},
+    {P_KEYS, K_FREE, P_CELVOL, P_CHIMEVOL},
     {P_BASS, P_BASSOCT, P_GLIDE, P_FIFTH},
     {P_PULSE, P_SWING, P_MACHINE, P_HATS},
     {P_ECHO, P_ETIME, P_REVERB, P_SIZE},
     {K_MODE, P_ROOT, P_TEMPO, K_NONE},
-    {P_TUNE, P_MIDI, K_LEDS, K_NONE},
+    {P_TUNE, P_MIDI, K_LEDS, K_PREV},
 };
 static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Tempo", "Evolve", "Motion", "Drift"},
     {"Level", "Swell", "Bright", "Colour"},
     {"Level", "Density", "Tone", "Voice"},
-    {"Keys", "Notes", "Celesta", "Preview"},
+    {"Chimes", "Notes", "Celesta", "Level"},
     {"Level", "Octave", "Glide", "Fifth"},
     {"Level", "City", "Machine", "Rain"},
     {"Echo", "Echo time", "Reverb", "Size"},
     {"Mode", "Root", "Tempo", ""},
-    {"Tune", "MIDI out", "Lights", ""},
+    {"Tune", "MIDI out", "Lights", "Preview"},
 };
 
 /* the screen's colours: the city of Blade Runner at night, as the web app: a blue-black ground, warm

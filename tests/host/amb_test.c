@@ -145,6 +145,7 @@ int main(void)
     printf("  20 s playing: peak %.3f, rms %.4f, bars %u\n", (double)peak,
            (double)sqrtf(sum2 / (20.0f * 44100.0f * 2.0f)), en_bars / 16u);
     CHECK(en_bars / 16u >= 5u, "the grid ran (%u sixteenths)", en_bars);
+    run(10.0f);                                 /* (a chord change at 20 s can still hold it down) */
     CHECK(en_pad_level > 0.5f, "the pad swelled (%f)", (double)en_pad_level);
 
     /* the chord drifts: with Drift at its shortest, a few changes in two minutes */

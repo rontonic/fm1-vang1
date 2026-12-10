@@ -20,7 +20,7 @@
 enum { OBJ_PROJ, OBJ_PANEL, OBJ_NOBJ };
 #define APP_STORE_MAP {0xFC000u, 0xDC000u}
 #define PROJ_MAGIC 0x314F4E45u           /* "ENO1" */
-#define PROJ_FORMAT 17u                  /* 17: Replicant gone, Neon called Replicant, Deep Space called End Titles (3 and 10..16 are carried over). 16: Deep Space, the ninth scene (3 and 10..15 are carried over). 15: Grain, the eighth scene (3 and 10..14 are carried over). 14: seven scenes, Pyramid gone (3 and 10..13 are carried over). 13: new chords for Los Angeles (10..12 are carried over). 12: Los Angeles redone (10 and 11 are carried over). 11: the celesta's level (10 is carried over). 10: rain on Tears. 9: Implants. 8: new recipes for Tears and Orion. 7: the keys and the style; new piece names. 6: the lead's voice (3 is carried over; others give the
+#define PROJ_FORMAT 18u                  /* 18: the chimes' own level (17 is carried over, the chimes as loud as the lead was). 17: Replicant gone, Neon called Replicant, Deep Space called End Titles (3 and 10..16 are carried over). 16: Deep Space, the ninth scene (3 and 10..15 are carried over). 15: Grain, the eighth scene (3 and 10..14 are carried over). 14: seven scenes, Pyramid gone (3 and 10..13 are carried over). 13: new chords for Los Angeles (10..12 are carried over). 12: Los Angeles redone (10 and 11 are carried over). 11: the celesta's level (10 is carried over). 10: rain on Tears. 9: Implants. 8: new recipes for Tears and Orion. 7: the keys and the style; new piece names. 6: the lead's voice (3 is carried over; others give the
                                           * recipes) */
 #define NPIECES EN_NPIECES
 
@@ -35,8 +35,8 @@ typedef struct {
     uint16_t pool;                       /* its scale, relative to the root (bit 0 = the root) */
     uint8_t leds;                        /* lights: 0 off, 1 keys and the buttons' glow, 2 keys only */
     uint8_t piece;                       /* which piece */
-    uint8_t keysfree;                    /* the keys (Lead 2, Notes): 0 the notes that fit, 1 all twelve */
-    uint8_t quiet_next;                  /* Lead 2, Preview: 0 the coming chord's tones blink, 1 they don't */
+    uint8_t keysfree;                    /* the keys (Chimes page, Notes): 0 the notes that fit, 1 all twelve */
+    uint8_t quiet_next;                  /* Setup, Preview: 0 the coming chord's tones blink, 1 they don't */
     slot_t slot[NPIECES];                /* every piece as it was left (Tune and MIDI out are global) */
     uint8_t rsv[16];                     /* room to grow */
 } project_t;

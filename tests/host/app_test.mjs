@@ -41,7 +41,7 @@ ex.app_pool(ex.app_piece_pool(4));
 ex.app_regrow();
 run(1);
 const sf = new Float32Array(ex.memory.buffer, ex.app_state(), ex.app_state_len());
-const nm = cstr(ex.app_chord_name(sf[2], sf[4], sf[5], sf[6], sf[7], sf[sf.length - 1]));
+const nm = cstr(ex.app_chord_name(sf[2], sf[4], sf[5], sf[6], sf[7], sf[32 + 4 * 29 + 3]));
 check(nm === "Dsus2", "Tears starts on Dsus2: " + nm);
 console.log(fails ? `app: ${fails} FAILED` : "app: ok");
 process.exit(fails ? 1 : 0);

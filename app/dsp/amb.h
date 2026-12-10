@@ -50,7 +50,7 @@ extern const uint8_t EN_DRUM_N[EN_NDRUM];
 /* parameters: value ranges in en_param_info() */
 enum {
     P_PAD, P_BELLS, P_BASS, P_PULSE,                  /* layer levels */
-    P_DENSITY, P_EVOLVE, P_DRIFT, P_HITS,             /* motion */
+    P_DENSITY, P_EVOLVE, P_DRIFT, P_CHIMEVOL,         /* motion; the chimes' own level (once the booms', which never sounded) */
     P_ECHO, P_ETIME, P_REVERB, P_SIZE,                /* space */
     P_BRIGHT, P_SWELL, P_BTONE, P_MOTION,             /* tone */
     P_TUNE, P_MIDI, P_TEMPO, P_ROOT, P_MODE, P_BOCT,  /* setup, panel encoders, bell octave */
@@ -111,6 +111,10 @@ extern volatile uint16_t en_next_mask;         /* (UI) in the last 2.5 s or so b
                                                 * tones the coming chord has and this one has not; else 0 */
 extern volatile uint8_t en_next_on;            /* .. 1: in a flash, their keys' light turned over; the flashes come
                                                 * twice as fast in the last second */
+extern volatile uint8_t en_next_ok, en_next_pc[5], en_next_n;   /* (UI) the whole coming chord: pitch classes, else en_next_form */
+extern volatile uint16_t en_next_form, en_next_all, en_drone_mask;           /* the hymn's coming chord (as en_form); the drone's tones (bit pc) */
+extern volatile float en_left_s, en_drone_lvl, en_keys_gate;                  /* seconds to the chord change; the drone's level 0..1 */
+extern volatile uint8_t en_lead_note, en_bass_note;             /* the lead's and the bass's note (MIDI), 0: silent */
 extern volatile float en_pad_level, en_bass_level;
 extern volatile uint8_t en_loop_pos[EN_NLOOP];
 extern volatile int8_t en_loop_note[EN_NLOOP][EN_LOOP_MAX];   /* -1 rest, else the slot's offset */

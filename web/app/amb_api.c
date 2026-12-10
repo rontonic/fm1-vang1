@@ -51,7 +51,8 @@ API void app_render(int n, int gain_q12)
 /* ---- what the screen draws: one flat array (layout in app.js, STATE) */
 #define ST_KEY (32 + EN_NLOOP * EN_LOOP_MAX)        /* the keys: note, mask, state */
 #define ST_FORM (ST_KEY + 3)                       /* the written chord (en_form) */
-#define ST_N (ST_KEY + 6)
+#define ST_X (ST_KEY + 6)                         /* the coming chord, the time left, who sings what */
+#define ST_N (ST_X + 15)
 static float st[ST_N];
 API float *app_state(void)
 {
@@ -87,6 +88,18 @@ API float *app_state(void)
     st[ST_FORM] = en_form;
     st[ST_KEY + 4] = en_next_mask;
     st[ST_KEY + 5] = en_next_on;
+    st[ST_X] = en_next_ok;
+    st[ST_X + 1] = en_next_form;
+    for (i = 0; i < 5; i++)
+        st[ST_X + 2 + i] = en_next_pc[i];
+    st[ST_X + 7] = en_next_n;
+    st[ST_X + 8] = en_left_s;
+    st[ST_X + 9] = en_lead_note;
+    st[ST_X + 10] = en_bass_note;
+    st[ST_X + 11] = en_drone_mask;
+    st[ST_X + 12] = en_drone_lvl;
+    st[ST_X + 13] = en_next_all;
+    st[ST_X + 14] = en_keys_gate;
     return st;
 }
 API int app_state_len(void) { return ST_N; }

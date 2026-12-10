@@ -128,12 +128,12 @@ static void from_v3(const project_v3_t *o)
             continue;
         }
         for (p = 0; p < P_NPARAMS; p++)
-            proj.slot[i].par[p] = p < V3_NPARAMS && p != P_HITS ? s->par[p] : r.par[p];
+            proj.slot[i].par[p] = p < V3_NPARAMS && p != P_CHIMEVOL ? s->par[p] : r.par[p];
         proj.slot[i].pool = s->pool;
     }
     recipe(proj.piece, &r);
     for (p = 0; p < P_NPARAMS; p++)
-        proj.par[p] = p < V3_NPARAMS && p != P_HITS ? o->par[p] : r.par[p];
+        proj.par[p] = p < V3_NPARAMS && p != P_CHIMEVOL ? o->par[p] : r.par[p];
     if (gone(o->piece)) {                        /* Pyramid was playing: Los Angeles, as it was kept */
         for (p = 0; p < P_NPARAMS; p++)
             if (!global_par(p))
@@ -299,6 +299,14 @@ int project_load(void)
         from_l9(&buf.l9, (int)buf.now.format - 7);
     else
         proj = buf.now;
+    if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format < PROJ_FORMAT) {   /* any older format: the chimes as loud as the lead was */
+        int i;
+        if (buf.now.format == 17u)
+            proj.format = PROJ_FORMAT;
+        proj.par[P_CHIMEVOL] = proj.par[P_BELLS];
+        for (i = 0; i < NPIECES; i++)
+            proj.slot[i].par[P_CHIMEVOL] = proj.slot[i].par[P_BELLS];
+    }
     if (n >= 8 && project_valid())
         return 0;
     project_defaults();
