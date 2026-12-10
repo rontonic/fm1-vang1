@@ -48,7 +48,6 @@ class Amb extends AudioWorkletProcessor {
       case "keyfree": ex.app_key_free(m.v ? 1 : 0); break;
       case "fall": ex.app_key_fall(); break;
       case "vis": this.visible = !!m.v; break;
-      case "mark": this.port.postMessage({ t: "mark", at: currentTime }); break;   // everything after this reply is later than the mark
     }
   }
 
@@ -64,12 +63,6 @@ class Amb extends AudioWorkletProcessor {
     }
     out[0].set(this.l);
     if (out[1]) out[1].set(this.r);
-    const mn = ex.app_midi_n();                        // the engine's MIDI from this quantum (only while the MIDI parameter is on)
-    if (mn) {
-      const ev = new Uint8Array(ex.memory.buffer, ex.app_midi_buf(), mn * 3).slice();
-      ex.app_midi_clear();
-      this.port.postMessage({ t: "midi", ev, at: currentTime }, [ev.buffer]);
-    }
     if (this.visible && currentTime - this.last >= 1 / 30) {
       this.last = currentTime;
       const st = new Float32Array(ex.memory.buffer, ex.app_state(), this.n).slice();

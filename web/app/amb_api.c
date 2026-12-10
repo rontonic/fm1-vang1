@@ -10,6 +10,7 @@
 
 #define API __attribute__((used, visibility("default")))
 
+#ifdef DECKARD
 /* The engine's MIDI out (the MIDI parameter): kept as three bytes a message until the page has read them.
  * Channels: 1 pad, 2 chimes and celesta, 3 bass, 4 lead, 10 the boom; also clock, start and stop. */
 #define MQ 512
@@ -27,9 +28,18 @@ void en_midi_out(uint32_t st, uint32_t d1, uint32_t d2)
 API int app_midi_n(void) { return mqn; }
 API uint8_t *app_midi_buf(void) { return mq; }
 API void app_midi_clear(void) { mqn = 0; }
+#else
+void en_midi_out(uint32_t st, uint32_t d1, uint32_t d2)
+{
+    (void)st;
+    (void)d1;
+    (void)d2;
+}
+#endif
 
 /* ---- control */
 API void app_init(void) { en_init(); }
+#ifdef DECKARD
 /* Controllers beside the notes (only with the MIDI parameter on): what a synth in a DAW cannot work out from notes alone.
  * About 20 times a second, and only when a value moved. Channel 1 pad, 2 chimes, 3 bass, 4 lead (0-based here).
  *   CC11 expression: the pad's loudness (ch 1) and the bass's (ch 3), as the engine breathes it
@@ -77,6 +87,9 @@ API void app_set(int p, int v)
             cc_last[k] = -1;                       /* send them all again when MIDI is switched on */
     en_set(p, v);
 }
+#else
+API void app_set(int p, int v) { en_set(p, v); }
+#endif
 API void app_pool(int pool) { en_pool((uint32_t)pool); }
 API void app_play(int on) { en_play(on); }
 API void app_next(void) { en_next(); }
@@ -99,12 +112,14 @@ API void app_render(int n, int gain_q12)
     if (n > 1024)
         n = 1024;
     en_render(buf, (uint32_t)n, (uint32_t)gain_q12);
+#ifdef DECKARD
     cc_acc += n;
     if (cc_acc >= 2205) {                          /* 50 ms */
         cc_acc -= 2205;
         if (pv[P_MIDI])
             cc_tick();
     }
+#endif
     for (i = 0; i < n; i++) {
         out_l[i] = (float)buf[2 * i] * (1.0f / 8388608.0f);
         out_r[i] = (float)buf[2 * i + 1] * (1.0f / 8388608.0f);

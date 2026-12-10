@@ -2466,6 +2466,7 @@ static uint32_t ext_age;
 
 static void tempo_set(void) { step_len = EN_SR * 60.0f / ((float)par[P_TEMPO] * 4.0f); }
 
+#ifdef DECKARD            /* the Deckard web build only: the FM-1 firmware is the same as before */
 /* MIDI switched on while the garden sounds (a recording starts, a port is joined): say which notes are held now,
  * so that what began before is not missing. Only MIDI; the sound is the same. */
 static void midi_sync(void)
@@ -2481,6 +2482,7 @@ static void midi_sync(void)
     if (lead.gate)
         midi(0x93, lead.midi_note, 80);
 }
+#endif
 
 static void apply(int p, int v)
 {
@@ -2551,8 +2553,10 @@ static void apply(int p, int v)
     case P_MIDI:
         if (!v)
             en_midi_out(0xB0, 123, 0);
+#ifdef DECKARD
         else
             midi_sync();
+#endif
         break;
     default: break;
     }

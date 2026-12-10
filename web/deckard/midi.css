@@ -1,0 +1,7 @@
+#midi-box .bar { margin: 2px 0 6px; gap: 8px 14px; }
+#midi-box p { font-size: 13px; margin: 10px 0 0; }
+#midi-box button, #midi-box select { background: #0c121c; border: 1px solid #5b3b1c; border-radius: 6px; }
+#midi-box button:hover { border-color: #b9803c; }
+#midi-box label { color: #b9803c; text-transform: uppercase; letter-spacing: .1em; font-size: 12px; }
+#recInfo, #midiInfo { color: #ffa83a; font-variant-numeric: tabular-nums; }
+#rec.on { border-color: #ff2d95; color: #ffd0e6; box-shadow: 0 0 10px #ff2d9560; }
