@@ -280,6 +280,8 @@ const ptext = (p, v) => cstr(W.app_param_text(p, v));
 const plo = (p) => W.app_param_lo(p), phi = (p) => W.app_param_hi(p);
 const note = (n) => cstr(W.app_note_name(n));
 const pieceName = (i) => cstr(W.app_piece_name(i));
+const HIDDEN_PIECES = 1;   // End Titles, the last scene, is not offered in this simulator for now (it is still in the firmware, and in Deckard)
+const shownPieces = () => W.app_npieces() - HIDDEN_PIECES;
 
 // ------------------------------------------------------------------ what is kept (per piece)
 let S = null;            // { piece, slots: [{par, pool}], tune, gain, awake }
@@ -670,7 +672,7 @@ const spokenKey = () => `${sayNote(note(par(P.ROOT)))} ${MODE_WORDS[modeName()] 
 function buildTracks() {
   const el = $("tracks");
   if (!el.querySelector("button"))
-    for (let i = 0; i < W.app_npieces(); i++) {
+    for (let i = 0; i < shownPieces(); i++) {
       const b = document.createElement("button");
       b.type = "button";
       b.innerHTML = `<span class="num" aria-hidden="true">${i + 1}</span><span class="ttl">${pieceName(i)}</span>`;
@@ -1075,6 +1077,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 (async function main() {
   await loadWasm();
   S = loadStore();
+  if (S.piece >= shownPieces()) S.piece = 0;     // End Titles was kept as the chosen scene: begin with the first
   if (typeof S.gain !== "number") S.gain = 2400;
   refresh();
   buildPiano();
