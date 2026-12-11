@@ -32,6 +32,8 @@ page = edit(page, [
     ('artist: "fm1-vang1"', 'artist: "Deckard"'),
     ('"Vang1 has the lead"', '"Deckard has the lead"'),
     ('const STORE = "vang-app-10";', 'const STORE = "deckard-app-1";'),
+    # Deckard keeps End Titles (the simulator does not offer it for now)
+    ("const HIDDEN_PIECES = 1;", "const HIDDEN_PIECES = 0;"),
     # the MIDI box, its style and its code
     ('    <div id="keybox"></div>', (HERE / "midi.html").read_text() + '    <div id="keybox"></div>'),
     ("</style>", (HERE / "midi.css").read_text() + "</style>"),
