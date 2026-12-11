@@ -1484,6 +1484,10 @@ static void chord_change(void)
 {
     if (hymn_on()) {
         int pc;
+#ifdef DECKARD
+        if (space_on() && hstate + 1 >= form_end())
+            midi(0xF4, 0, 0);               /* End Titles has come to its end, and would begin again: the page may stop */
+#endif
         hstate = form_next();
         pad_retarget();
         pad_leave();
@@ -2469,9 +2473,12 @@ static void tempo_set(void) { step_len = EN_SR * 60.0f / ((float)par[P_TEMPO] * 
 #ifdef DECKARD            /* the Deckard web build only: the FM-1 firmware is the same as before */
 /* MIDI switched on while the garden sounds (a recording starts, a port is joined): say which notes are held now,
  * so that what began before is not missing. Only MIDI; the sound is the same. */
+static uint8_t dr_held[128];                    /* the drone notes sent on channel 6 and not yet ended */
 static void midi_sync(void)
 {
     int i;
+    for (i = 0; i < 128; i++)
+        dr_held[i] = 0;                         /* the drone notes are sent again, next chunk */
     if (!en_playing)
         return;
     for (i = 0; i < EN_NPAD; i++)
@@ -2596,6 +2603,9 @@ static void regrow(void)                        /* a new piece: fresh loops, hom
     bass.rest = 0;
     en_pulse_rest = 0;
     colour = 1;
+#ifdef DECKARD
+    bar_clock = 0.0f;                           /* the first chord counts a whole bar, not what is left of the bar the piece was in: a recording begins at the beginning */
+#endif
     drift_reset();
     change_pending = 0;
 }
@@ -2606,6 +2616,11 @@ static void notes_off(void)
     for (i = 0; i < 4; i++)
         en_midi_out(0xB0 | (uint32_t)i, 123, 0);
     en_midi_out(0xB9, 123, 0);
+#ifdef DECKARD
+    en_midi_out(0xB5, 123, 0);
+    for (i = 0; i < 128; i++)
+        dr_held[i] = 0;
+#endif
 }
 
 /* the city: slow things once a chunk, then the samples. Fixed state, no new buffers */
@@ -3528,6 +3543,57 @@ static void render_space(uint32_t n)
             EN_CALL(wind_run)(n, a0 * pulse_vol * 7.0f, wind_g * pulse_vol * 7.0f, wind_c);
     }
 }
+
+#ifdef DECKARD
+/* Deckard only: the drone layers (Grain's root and fifth; End Titles' root, fifth, octave, ninth, deep note and glass F) as
+ * long notes on channel 6, so a DAW can sound them. The audio is not changed. Once a chunk: which notes should sound now
+ * (a layer is heard above a small level), against which are held. */
+static void drone_midi(void)
+{
+    static const signed char OFFN[5][2] = {{0, 99}, {7, 99}, {12, 14}, {-12, 99}, {0, 99}};
+    uint8_t want[128];
+    int k, s, l;
+    for (k = 0; k < 128; k++)
+        want[k] = 0;
+    if (par[P_MIDI] && en_playing && nsteps) {
+        if (grain_on() && drone.lvl > 0.02f) {
+            want[(int)(drone.note + 0.5f) & 127] = 1;
+            want[(int)(drone.note + 7.5f) & 127] = 1;
+        }
+        if (space_on()) {
+            const float lv[5] = {sp[SP_ROOT], sp[SP_FIFTH], sp[SP_UP], sp[SP_LOW], 0.0f};
+            for (s = 0; s < 2; s++) {
+                if (sdr[s].lvl <= 0.02f)
+                    continue;
+                for (l = 0; l < 4; l++) {
+                    int o;
+                    if (lv[l] < 0.08f)
+                        continue;
+                    for (o = 0; o < 2; o++) {
+                        const int n = (int)(sdr[s].note + 0.5f) + OFFN[l][o];
+                        if (OFFN[l][o] != 99 && n > 0 && n < 128)
+                            want[n] = 1;
+                    }
+                }
+            }
+            if (sp[SP_GLASS] > 0.08f && glass_gate > 0.05f) {
+                const int n = 62 - ((62 - par[P_ROOT]) % 12 + 12) % 12 + 15;
+                if (n > 0 && n < 128)
+                    want[n] = 1;
+            }
+        }
+    }
+    for (k = 0; k < 128; k++) {
+        if (want[k] && !dr_held[k]) {
+            dr_held[k] = 1;
+            midi(0x95, (uint32_t)k, 64);
+        } else if (!want[k] && dr_held[k]) {
+            dr_held[k] = 0;
+            midi(0x85, (uint32_t)k, 0);
+        }
+    }
+}
+#endif
 
 EN_RAM static void bell_run(bell_t *v, uint32_t j, uint32_t n, float g)
 {
@@ -4596,6 +4662,9 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     render_bass(n);
     render_drone(n);
     render_space(n);
+#ifdef DECKARD
+    drone_midi();
+#endif
     render_bells(n);
     render_lead(n);
     render_boom(n);

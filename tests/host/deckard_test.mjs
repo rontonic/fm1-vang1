@@ -31,5 +31,20 @@ check(mc.on[0] > 3 && mc.on[1] > 3 && mc.on[2] >= 1, "MIDI on: pad, chimes and b
 check(mc.off[0] > 0 && mc.off[1] > 0, "MIDI on: notes end too");
 check(mc.on.every((n, i) => [0, 1, 2, 3, 9].includes(i) || n === 0), "only the voices' channels are used");
 ex.app_set(17, 0);
+// the drone (End Titles): long notes on channel 6, none stuck at the end
+{ const nm = (i) => { const p = ex.app_piece_name(i); const m = new Uint8Array(ex.memory.buffer, p, 40); let s = ""; for (const c of m) { if (!c) break; s += String.fromCharCode(c); } return s; };
+  let pi = 0; while (nm(pi) && nm(pi) !== "End Titles" && pi < 20) pi++;
+  check(nm(pi) === "End Titles", "End Titles exists");
+  ex.app_init(); for (let p = 0; p < ex.app_nparams(); p++) ex.app_set(p, ex.app_piece_par(pi, p));
+  ex.app_pool(ex.app_piece_pool(pi)); ex.app_set(17, 1); ex.app_regrow(); ex.app_play(1);
+  const mc = midiRun(240);
+  check(mc.on[5] >= 4, "drone notes on channel 6 in End Titles: " + mc.on[5]);
+  check(mc.off[5] >= 2, "drone notes end again: " + mc.off[5]);
+  // a recording from the beginning: regrow mid-run, then End Titles ends after its seven minutes (F4 once), no sooner
+  ex.app_regrow(); midiRun(1);
+  let ends = [], tt = 0;
+  for (let i = 0; i < 480 * 44100 / 128; i++) { ex.app_render(128, 2400); tt += 128 / 44100; const b = drain(); for (let j = 0; j < b.length; j += 3) if (b[j] === 0xf4) ends.push(tt); }
+  check(ends.length === 1 && ends[0] > 410 && ends[0] < 430, "End Titles ends once, after seven minutes: " + ends.map((x) => x.toFixed(0)));
+  console.log("end titles: drone ch6 on " + mc.on[5] + " off " + mc.off[5] + ", lead ch4 " + mc.on[3]); }
 console.log(fails ? `deckard: ${fails} FAILED` : "deckard: ok");
 process.exit(fails ? 1 : 0);

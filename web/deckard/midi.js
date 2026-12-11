@@ -1,7 +1,7 @@
 // ------------------------------------------------------------------ MIDI: out to a port, and a recording as a .mid file
 // The engine's own MIDI out, as on the FM-1: channel 1 the pad, 2 the chimes and celesta, 3 the bass, 4 the lead, 10 the boom.
 // Each quantum of audio brings its messages with the audio clock's time; clock, start and stop are left out here.
-const MCH = [[0, "Pad"], [1, "Chimes"], [2, "Bass"], [3, "Lead"], [9, "Boom"]];
+const MCH = [[0, "Pad"], [1, "Chimes"], [2, "Bass"], [3, "Lead"], [5, "Drone"], [9, "Boom"]];
 let midiOut = null, midiAccess = null, rec = null, recTimer = 0, midiSent = 0, midiTimer = 0;
 const midiWanted = () => !!(midiOut || rec);
 const midiParam = () => send({ t: "set", p: P.MIDI, v: midiWanted() ? 1 : 0 });
@@ -9,6 +9,10 @@ function midiIn(m) {
   const ev = m.ev;
   for (let i = 0; i < ev.length; i += 3) {
     const st = ev[i], d1 = ev[i + 1], d2 = ev[i + 2];
+    if (st === 0xf4) {                              // End Titles has played to its end (and would begin again): a recording ends there
+      if (rec && rec.on) { if (playing) setPlaying(false); recToggle(); }
+      continue;
+    }
     if (st >= 0xf8) continue;
     if (midiOut) {
       midiSent++;
@@ -45,9 +49,10 @@ function recToggle() {
   if (!rec) {
     rec = { on: false, t0: 0, ev: [], active: new Set(), last: 0, notes: 0, bpm: par(P.TEMPO) || 72, scene: pieceName(S.piece), key: keyLine() };
     $("rec").textContent = "Stop and save"; $("rec").classList.add("on");
+    if ($("recFresh").checked) send({ t: "regrow" });      // the scene from its beginning: first, so that nothing of the old one is recorded
     send({ t: "mark" });                                   // what comes back after this reply belongs to the recording
     midiParam();
-    if ($("recFresh").checked) { send({ t: "regrow" }); if (!playing) setPlaying(true); }
+    if ($("recFresh").checked && !playing) setPlaying(true);
     recInfo(); recTimer = setInterval(recInfo, 500);
     return;
   }
