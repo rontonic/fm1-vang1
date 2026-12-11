@@ -42,10 +42,10 @@ page = edit(page, [
     ('        else if (m.t === "state") { state = m.st; drumPat = m.pat; moving = true; watch(); paintKeys(); }',
      '        else if (m.t === "state") { state = m.st; drumPat = m.pat; moving = true; watch(); paintKeys(); }\n'
      '        else if (m.t === "midi") midiIn(m);\n        else if (m.t === "mark") midiMark(m);'),
-    ('    $("play").hidden = false;\n', '    $("play").hidden = false;\n    $("rec").disabled = false;\n'),
+    ('    $("play").hidden = false;\n', '    $("play").hidden = false;\n    $("rec").disabled = false;\n    $("exp").disabled = false;\n'),
     ('  $("go").onclick = begin;',
      '  $("go").onclick = begin;\n  $("rec").onclick = recToggle;\n  $("midiFind").onclick = midiFind;\n'
-     '  $("midiPort").onchange = midiPick;\n  $("midiTest").onclick = midiTest;'),
+     '  $("midiPort").onchange = midiPick;\n  $("midiTest").onclick = midiTest;\n  $("exp").onclick = exportAll;'),
 ], "index.html")
 (out / "index.html").write_text(page)
 
@@ -53,6 +53,7 @@ worklet = (APP / "worklet.js").read_text()
 worklet = edit(worklet, [
     ('      case "vis": this.visible = !!m.v; break;',
      '      case "vis": this.visible = !!m.v; break;\n'
+     '      case "stem": ex.app_stem(m.v >>> 0); break;                         // which voices are in the mix (the stems)\n'
      '      case "mark": this.port.postMessage({ t: "mark", at: currentTime }); break;   // everything after this reply is later than the mark'),
     ("    if (out[1]) out[1].set(this.r);",
      "    if (out[1]) out[1].set(this.r);\n"

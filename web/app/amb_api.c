@@ -91,6 +91,10 @@ API void app_set(int p, int v)
 API void app_set(int p, int v) { en_set(p, v); }
 #endif
 API void app_pool(int pool) { en_pool((uint32_t)pool); }
+#ifdef DECKARD
+extern uint32_t en_stem;
+API void app_stem(unsigned mask) { en_stem = mask; }
+#endif
 API void app_play(int on) { en_play(on); }
 API void app_next(void) { en_next(); }
 API void app_freeze(int on) { en_freeze(on); }

@@ -4652,23 +4652,52 @@ EN_RAM static void fx_run(int32_t *out, uint32_t n, float gain, float rg, float 
     }
 }
 
+#ifdef DECKARD
+/* Deckard only: stems. en_stem says which voices are heard (bit 0 pad, 1 bass, 2 drone and space, 3 chimes, 4 lead, 5 boom and sky).
+ * A voice that is left out still runs, with its own state and its share of the random numbers, so the music is the same in every
+ * pass; only what it adds to the mix and to the sends is taken back. The room and the echo then work on what is left. */
+uint32_t en_stem = 0x3Fu;
+static float stem_keep[4][BLK];
+static void stem_hold(uint32_t n)
+{
+    uint32_t j;
+    for (j = 0; j < n; j++) {
+        stem_keep[0][j] = mixl[j];
+        stem_keep[1][j] = mixr[j];
+        stem_keep[2][j] = rsend[j];
+        stem_keep[3][j] = esend[j];
+    }
+}
+static void stem_back(uint32_t n)
+{
+    uint32_t j;
+    for (j = 0; j < n; j++) {
+        mixl[j] = stem_keep[0][j];
+        mixr[j] = stem_keep[1][j];
+        rsend[j] = stem_keep[2][j];
+        esend[j] = stem_keep[3][j];
+    }
+}
+#define VOICE(bit, call) do { if (en_stem & (1u << (bit))) { call; } else { stem_hold(n); call; stem_back(n); } } while (0)
+#else
+#define VOICE(bit, call) call
+#endif
+
 static void render_chunk(int32_t *out, uint32_t n, float gain)
 {
     uint32_t j;
     const float rg = rev_send * rev_in_gain * (1.0f - 0.25f * arcm), eg = echo_send;
     for (j = 0; j < n; j++)
         mixl[j] = mixr[j] = rsend[j] = esend[j] = 0.0f;
-    render_pad(n);
-    render_bass(n);
-    render_drone(n);
-    render_space(n);
+    VOICE(0, render_pad(n));
+    VOICE(1, render_bass(n));
+    VOICE(2, render_drone(n); render_space(n));
 #ifdef DECKARD
     drone_midi();
 #endif
-    render_bells(n);
-    render_lead(n);
-    render_boom(n);
-    render_sky(n);
+    VOICE(3, render_bells(n));
+    VOICE(4, render_lead(n));
+    VOICE(5, render_boom(n); render_sky(n));
     EN_CALL(fx_run)(out, n, gain, rg, eg);
 }
 

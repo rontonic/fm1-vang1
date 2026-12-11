@@ -46,5 +46,20 @@ ex.app_set(17, 0);
   for (let i = 0; i < 480 * 44100 / 128; i++) { ex.app_render(128, 2400); tt += 128 / 44100; const b = drain(); for (let j = 0; j < b.length; j += 3) if (b[j] === 0xf4) ends.push(tt); }
   check(ends.length === 1 && ends[0] > 410 && ends[0] < 430, "End Titles ends once, after seven minutes: " + ends.map((x) => x.toFixed(0)));
   console.log("end titles: drone ch6 on " + mc.on[5] + " off " + mc.off[5] + ", lead ch4 " + mc.on[3]); }
+// stems: a voice left out of the mix is still played, so the notes are the same in every pass; the mix is the voices added up
+{ const pass = async (mask) => {
+    const { instance } = await WebAssembly.instantiate(bytes, { env: stub, wasi_snapshot_preview1: stub });
+    const x = instance.exports; if (x._initialize) x._initialize();
+    x.app_init(); x.app_seed(77); x.app_set(17, 1); x.app_stem(mask); x.app_regrow(); x.app_play(1);
+    const NQ = Math.floor(60 * 44100 / 128), on = [], L = new Float32Array(NQ * 128);
+    for (let i = 0; i < NQ; i++) { x.app_render(128, 2400); L.set(new Float32Array(x.memory.buffer, x.app_out_l(), 128), i * 128);
+      const n = x.app_midi_n(), m = new Uint8Array(x.memory.buffer, x.app_midi_buf(), n * 3).slice(); x.app_midi_clear();
+      for (let j = 0; j < n * 3; j += 3) if ((m[j] & 0xf0) === 0x90 && m[j + 2] > 0) on.push(m[j] + ":" + m[j + 1] + "@" + i); }
+    return { on: on.join(), L }; };
+  const all = await pass(0x3f); const tot = new Float64Array(all.L.length);
+  for (let b = 0; b < 6; b++) { const s = await pass(1 << b); check(s.on === all.on, "the same notes with voice " + b + " alone"); for (let i = 0; i < tot.length; i++) tot[i] += s.L[i]; }
+  let e = 0, p = 0; for (let i = 0; i < tot.length; i++) { const d = tot[i] - all.L[i]; e += d * d; p += all.L[i] * all.L[i]; }
+  check(10 * Math.log10(e / p) < -35, "the stems add up to the mix: " + (10 * Math.log10(e / p)).toFixed(1) + " dB");
+  console.log("stems: same notes in every pass, sum within " + (10 * Math.log10(e / p)).toFixed(1) + " dB of the mix"); }
 console.log(fails ? `deckard: ${fails} FAILED` : "deckard: ok");
 process.exit(fails ? 1 : 0);
