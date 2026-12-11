@@ -50,10 +50,12 @@ function recToggle() {
     if (ac.state !== "running") ac.resume();                 // a click is a gesture: the browser lets the sound start
     rec = { on: false, t0: 0, ev: [], active: new Set(), last: 0, notes: 0, bpm: par(P.TEMPO) || 72, scene: pieceName(S.piece), key: keyLine() };
     $("rec").textContent = "Stop and save"; $("rec").classList.add("on");
-    if ($("recFresh").checked) send({ t: "regrow" });      // the scene from its beginning: first, so that nothing of the old one is recorded
+    const fresh = $("recFresh").checked;
+    if (fresh) send({ t: "play", v: 0 });                  // the scene from its beginning, as when Play is pressed the first time: stop,
+    midiParam();                                           // MIDI on, the piece home, and from silence (the pad's first notes are then in the recording)
+    if (fresh) send({ t: "regrow" });
     send({ t: "mark" });                                   // what comes back after this reply belongs to the recording
-    midiParam();
-    if ($("recFresh").checked && !playing) setPlaying(true);
+    if (fresh) { if (!playing) setPlaying(true); else send({ t: "play", v: 1 }); }
     $("recInfo").textContent = "Starting...";
     recInfo(); recTimer = setInterval(recInfo, 500);
     setTimeout(() => {                                      // the sound did not start: say so, and let go
