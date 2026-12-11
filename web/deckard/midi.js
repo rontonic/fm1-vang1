@@ -45,15 +45,24 @@ function recInfo() {
   $("recInfo").textContent = `Recording ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}, ${n} notes`;
 }
 function recToggle() {
-  if (!ready) return;
+  if (!ready) { $("recInfo").textContent = "Press Play first."; return; }
   if (!rec) {
+    if (ac.state !== "running") ac.resume();                 // a click is a gesture: the browser lets the sound start
     rec = { on: false, t0: 0, ev: [], active: new Set(), last: 0, notes: 0, bpm: par(P.TEMPO) || 72, scene: pieceName(S.piece), key: keyLine() };
     $("rec").textContent = "Stop and save"; $("rec").classList.add("on");
     if ($("recFresh").checked) send({ t: "regrow" });      // the scene from its beginning: first, so that nothing of the old one is recorded
     send({ t: "mark" });                                   // what comes back after this reply belongs to the recording
     midiParam();
     if ($("recFresh").checked && !playing) setPlaying(true);
+    $("recInfo").textContent = "Starting...";
     recInfo(); recTimer = setInterval(recInfo, 500);
+    setTimeout(() => {                                      // the sound did not start: say so, and let go
+      if (rec && !rec.on) {
+        clearInterval(recTimer); rec = null; midiParam();
+        $("rec").textContent = "Record MIDI"; $("rec").classList.remove("on");
+        $("recInfo").textContent = "The sound has not started. Press Play, then Record again.";
+      }
+    }, 3000);
     return;
   }
   clearInterval(recTimer);
